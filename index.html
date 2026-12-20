@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101114">
-<title>Control Vehículo Empresarial · V5</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101114">
+    <title>Control Vehículo Empresarial · V5</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
 :root{--bg:#101114;--panel:#1a1c21;--panel2:#22252c;--line:#30343d;--txt:#f3f4f6;--muted:#9ca3af;--blue:#3984f6;--radius:16px}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -49,108 +49,338 @@ footer{color:var(--muted);font-size:11px;text-align:center;padding:15px}
 .report-card span{display:block;color:var(--muted);font-size:12px;line-height:1.4;word-break:break-word}
 .map-link{display:block;text-align:center;text-decoration:none;margin-top:8px;color:#fff;background:var(--blue);border-radius:10px;padding:10px;font-size:14px;font-weight:600}
 #modalDestino{position:fixed;inset:0;background:#000b;z-index:1000;overflow:auto;padding:18px 12px;overscroll-behavior:contain}
+#modalImportar{position:fixed;inset:0;background:#000c;z-index:1200;display:flex;align-items:center;justify-content:center;padding:18px}
+#modalImportar .panel{width:100%;max-width:440px;margin:0;box-shadow:0 18px 60px #0009}
+#modalAviso{position:fixed;inset:0;background:#000c;z-index:1300;display:flex;align-items:center;justify-content:center;padding:18px}
+#modalAviso .panel{width:100%;max-width:400px;margin:0;box-shadow:0 18px 60px #0009}
+#avisoTexto{line-height:1.5;margin:4px 0 14px;white-space:pre-line}
 @media(max-width:560px){.grid{grid-template-columns:1fr}.panel{padding:14px}}
 @media(orientation:landscape) and (max-height:500px){header{padding:12px 18px 6px}h1{font-size:18px;margin:0 0 2px}header p{font-size:12px}nav{padding:0 16px 8px}main{padding:0 16px 24px}.panel{padding:12px;margin-bottom:10px}h2{font-size:16px;margin:0 0 10px}#map{height:45vh}#modalDestino{padding:10px 12px}#modalDestino .panel{margin:8px auto}}
 </style>
-</head>
-<body>
-<header><h1>Control del vehículo</h1><p>Registro de jornadas, destinos y compras de combustible · Kia Bongo</p></header>
-<nav>
-<button class="active" data-tab="registro">Jornadas</button>
-<button data-tab="historial">Historial</button>
-<button data-tab="combustible">Combustible</button>
-<button data-tab="reportes">Reportes</button>
-<button data-tab="ajustes">Ajustes</button>
-</nav>
-<main>
-<section id="tab-registro">
-<div id="sinJornada" class="panel"><h2>Iniciar jornada</h2><div class="grid">
-<div class="field"><label>Fecha</label><input id="fecha" type="date"></div>
-<div class="field"><label>Odómetro inicial (km)</label><input id="odoInicial" type="number" min="0" step="0.1" placeholder="Ej. 45200"></div>
-</div><p class="muted small" id="sugerenciaOdo" style="margin:-4px 0 12px"></p><button class="primary" id="iniciar">Iniciar jornada</button></div>
-<div id="jornadaActiva" class="hidden">
-<div class="panel"><h2>Jornada en curso</h2><div class="grid">
-<div class="stat"><span class="muted small">Fecha</span><b id="jFecha" style="font-size:16px">—</b></div>
-<div class="stat"><span class="muted small">Odómetro inicial</span><b id="jOdoInicial">—</b></div>
-<div class="stat"><span class="muted small">Destinos agregados</span><b id="jCantidadDestinos">0</b></div>
-<div class="stat"><span class="muted small">Costo estimado por km</span><b id="jCostoKm">—</b></div>
-</div></div>
-<div class="panel"><div class="row between"><h2>Destinos de esta jornada</h2><span class="muted small" id="contadorDestinos">0 destinos</span></div>
-<p class="muted small">Agrega los lugares en el orden en que los visitas. Puedes añadirlos durante toda la jornada.</p>
-<div id="destinosActuales"><div class="empty">Todavía no has agregado destinos.</div></div>
-<div class="actions"><button class="primary" id="abrirDestino">＋ Agregar destino</button></div></div>
-<div class="panel"><h2>Cerrar jornada</h2><div class="field"><label>Odómetro final del día (km)</label><input id="odoFinalDia" type="number" min="0" step="0.1" placeholder="Lectura al terminar"></div>
-<div class="actions"><button class="primary" id="cerrarJornada">Cerrar y guardar jornada</button><button class="danger-main" id="cancelarJornada">Eliminar jornada</button></div></div>
-</div>
-</section>
-
-<section id="tab-historial" class="hidden"><div class="panel"><h2>Historial de jornadas</h2><div id="historial"><div class="empty">Todavía no hay jornadas guardadas.</div></div>
-</div></section>
-
-<section id="tab-combustible" class="hidden">
-<div class="panel"><h2>Registrar compra de combustible</h2>
-<div class="grid">
-<div class="field"><label>Fecha de compra</label><input id="combFecha" type="date"></div>
-<div class="field"><label>Número de factura o documento *</label><input id="combFactura" type="text" maxlength="80" placeholder="Ej. 00100001010000012345"></div>
-<div class="field"><label>Odómetro del vehículo (km)</label><input id="combOdo" type="number" min="0" step="0.1" placeholder="Ej. 52850"></div>
-<div class="field"><label>Monto pagado (₡)</label><input id="combMonto" type="number" min="0.01" step="0.01" placeholder="Ej. 25000"></div>
-<div class="field"><label>Litros comprados</label><input id="combLitros" type="number" min="0.001" step="0.001" placeholder="Ej. 32.5"></div>
-</div>
-<div class="muted small" id="combPrecioCalculado" style="margin:0 0 12px">Precio por litro: —</div>
-<button class="primary" id="guardarCompra">Guardar compra</button>
-</div>
-<div class="panel"><div class="row between"><h2>Historial de compras</h2><span class="muted small" id="contadorCompras">0 compras</span></div>
-<div id="historialCombustible"><div class="empty">Todavía no hay compras registradas.</div></div></div>
-<div class="panel"><h2>Exportar compras a Excel (CSV)</h2>
-<div class="grid"><div class="field"><label>Desde</label><input id="csvDesde" type="date"></div><div class="field"><label>Hasta</label><input id="csvHasta" type="date"></div></div>
-<p class="muted small">El archivo incluirá fecha, factura, odómetro, litros y monto. Si dejas las fechas vacías, se exportará todo el historial.</p>
-<button class="secondary" id="exportarCSV" style="width:100%">Exportar CSV</button></div>
-</section>
-
-<section id="tab-reportes" class="hidden">
-<div class="panel"><h2>Reportes</h2><button class="primary" id="btnReporteDestinos" style="width:100%">Destinos Agregados</button><div id="reporteDestinos" class="hidden"></div></div>
-<div class="panel"><button class="primary" id="btnAbrirJornadas" style="width:100%">Jornadas entre fechas</button>
-<div id="formJornadas" class="hidden" style="margin-top:14px"><div class="grid">
-<div class="field"><label>Desde</label><input id="repDesde" type="date"></div><div class="field"><label>Hasta</label><input id="repHasta" type="date"></div></div>
-<label class="row" style="margin-bottom:12px;color:var(--txt)"><input id="repDetalle" type="checkbox" style="width:auto">Incluir detalle de destinos</label>
-<button class="primary" id="btnReporteJornadas">Generar reporte</button><div id="reporteJornadas"></div></div></div>
-<div class="panel">
-<button class="primary" id="btnReporteCombustible" style="width:100%">Cargas de combustible</button>
-<div id="formReporteCombustible" class="hidden" style="margin-top:14px">
-<div class="grid"><div class="field"><label>Desde</label><input id="combRepDesde" type="date"></div><div class="field"><label>Hasta</label><input id="combRepHasta" type="date"></div></div>
-<button class="primary" id="btnGenerarReporteCombustible" style="width:100%">Generar reporte</button>
-<div id="reporteCombustible"></div>
-</div></div>
-</section>
-
-<section id="tab-ajustes" class="hidden">
-<div class="panel"><h2>Respaldo de datos</h2><p class="muted small">Exporta una copia de seguridad de las jornadas, destinos guardados, compras de combustible y ajustes. También puedes importar un respaldo anterior.</p><div class="actions"><button class="secondary" id="exportar">Exportar respaldo JSON</button><button class="secondary" id="importarBtn">Importar respaldo</button><input id="importarArchivo" type="file" accept=".json,application/json" class="hidden"></div><textarea id="respaldoTexto" rows="6" class="hidden" style="margin-top:12px;font-size:12px"></textarea></div>
-<div class="panel"><h2>Costos de combustible</h2><div class="field"><label>Costo estimado de diésel por kilómetro (₡/km)</label><input id="costoKm" type="number" min="0" step="0.01" placeholder="Introduce el costo calculado"></div>
-<button class="primary" id="guardarAjustes">Guardar ajustes</button><p class="muted small">Se aplica a las jornadas nuevas. Cada jornada conserva el costo por kilómetro vigente cuando se inició; los registros históricos mantienen sus costos originales.</p></div>
-<div class="panel" style="border-color:#633039"><h2>Restablecer datos</h2><p class="muted small">Elimina todas las jornadas, destinos guardados, compras de combustible y el costo configurado. Esta acción no se puede deshacer.</p><button class="danger" id="eliminarTodos">Eliminar todos los datos</button></div>
-<div class="notice">Los datos se guardan solo en este dispositivo. Exporta respaldos JSON periódicamente. Las compras de combustible se almacenan independientemente de las jornadas.</div>
-</section>
-<footer>Versión 5 · Los datos se guardan en este dispositivo</footer>
-</main>
-
-<div id="modalDestino" class="hidden"><div class="panel" style="max-width:650px;margin:20px auto">
-<div class="row between"><h2>Agregar destino</h2><button class="secondary" id="cerrarModal">Cerrar</button></div>
-<div class="field"><label>Reutilizar un destino guardado</label><div class="row"><select id="destinoGuardado" style="flex:1"><option value="">＋ Registrar un destino nuevo</option></select><button class="secondary" id="editarGuardado" type="button" disabled>Editar</button><button class="danger" id="eliminarGuardado" type="button" disabled>Eliminar</button></div><p class="muted small" id="ayudaGuardados"></p></div>
-<div class="grid"><div class="field"><label>Tipo de destino</label><select id="destTipo"><option>Cliente</option><option>Tienda</option><option>Proveedor</option><option>Encomiendas</option><option>Trámite de facturas</option></select></div><div class="field"><label>Nombre o descripción</label><input id="destNombre" placeholder="Ej. Cliente A / Municipalidad"></div></div>
-<div class="field"><label>Buscar ubicación o dirección</label><div class="row"><input id="buscarLugar" placeholder="Ej. Municipalidad de Heredia"><button class="primary" id="buscarBtn">Buscar</button></div></div>
-<div id="resultados"></div><div id="map"></div>
-<div class="row between" style="margin-top:10px"><span class="muted small" id="ubicacionElegida">No has seleccionado una ubicación.</span><button class="secondary" id="gpsBtn">Usar mi ubicación</button></div>
-<label style="margin-top:12px">Dirección (puedes editarla)</label><input id="direccionManual" placeholder="Dirección, distrito, cantón">
-<label class="row" style="margin-top:12px;color:var(--txt)"><input id="guardarCatalogo" type="checkbox" style="width:auto">Guardar este destino para reutilizarlo</label>
-<div class="actions"><button class="primary" id="confirmarDestino">Agregar a la jornada</button></div>
-</div></div>
-
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script>
+  </head>
+  <body>
+    <div id="modalAviso" class="hidden">
+      <div class="panel">
+        <h2>Mensaje</h2>
+        <p id="avisoTexto"></p>
+        <div class="actions">
+          <button class="secondary" id="avisoCancelar" type="button">Cancelar</button>
+          <button class="primary" id="avisoAceptar" type="button">Aceptar</button>
+        </div>
+      </div>
+    </div>
+    <header>
+      <h1>Control del vehículo</h1>
+      <p>Registro de jornadas, destinos y compras de combustible · Kia Bongo</p>
+    </header>
+    <nav>
+      <button class="active" data-tab="registro">Jornadas</button>
+      <button data-tab="historial">Historial</button>
+      <button data-tab="combustible">Combustible</button>
+      <button data-tab="reportes">Reportes</button>
+      <button data-tab="ajustes">Ajustes</button>
+    </nav>
+    <main>
+      <section id="tab-registro">
+        <div id="sinJornada" class="panel">
+          <h2>Iniciar jornada</h2>
+          <div class="grid">
+            <div class="field">
+              <label>Fecha</label>
+              <input id="fecha" type="date">
+            </div>
+            <div class="field">
+              <label>Odómetro inicial (km)</label>
+              <input id="odoInicial" type="number" min="0" step="0.1" placeholder="Ej. 45200">
+            </div>
+          </div>
+          <p class="muted small" id="sugerenciaOdo" style="margin:-4px 0 12px">
+          </p>
+          <button class="primary" id="iniciar">Iniciar jornada</button>
+        </div>
+        <div id="jornadaActiva" class="hidden">
+          <div class="panel">
+            <h2>Jornada en curso</h2>
+            <div class="grid">
+              <div class="stat">
+                <span class="muted small">Fecha</span>
+                <b id="jFecha" style="font-size:16px">—</b>
+              </div>
+              <div class="stat">
+                <span class="muted small">Odómetro inicial</span>
+                <b id="jOdoInicial">—</b>
+              </div>
+              <div class="stat">
+                <span class="muted small">Destinos agregados</span>
+                <b id="jCantidadDestinos">0</b>
+              </div>
+              <div class="stat">
+                <span class="muted small">Costo estimado por km</span>
+                <b id="jCostoKm">—</b>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="row between">
+              <h2>Destinos de esta jornada</h2>
+              <span class="muted small" id="contadorDestinos">0 destinos</span>
+            </div>
+            <p class="muted small">Agrega los lugares en el orden en que los visitas. Puedes añadirlos durante toda la jornada.</p>
+            <div id="destinosActuales">
+              <div class="empty">Todavía no has agregado destinos.</div>
+            </div>
+            <div class="actions">
+              <button class="primary" id="abrirDestino">＋ Agregar destino</button>
+            </div>
+          </div>
+          <div class="panel">
+            <h2>Cerrar jornada</h2>
+            <div class="field">
+              <label>Odómetro final del día (km)</label>
+              <input id="odoFinalDia" type="number" min="0" step="0.1" placeholder="Lectura al terminar">
+            </div>
+            <div class="actions">
+              <button class="primary" id="cerrarJornada">Cerrar y guardar jornada</button>
+              <button class="danger-main" id="cancelarJornada">Eliminar jornada</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="tab-historial" class="hidden">
+        <div class="panel">
+          <h2>Historial de jornadas</h2>
+          <div id="historial">
+            <div class="empty">Todavía no hay jornadas guardadas.</div>
+          </div>
+        </div>
+      </section>
+      <section id="tab-combustible" class="hidden">
+        <div class="panel">
+          <h2>Registrar compra de combustible</h2>
+          <div class="grid">
+            <div class="field">
+              <label>Fecha de compra</label>
+              <input id="combFecha" type="date">
+            </div>
+            <div class="field">
+              <label>Número de factura o documento *</label>
+              <input id="combFactura" type="text" maxlength="80" placeholder="Ej. 00100001010000012345">
+            </div>
+            <div class="field">
+              <label>Odómetro del vehículo (km)</label>
+              <input id="combOdo" type="number" min="0" step="0.1" placeholder="Ej. 52850">
+            </div>
+            <div class="field">
+              <label>Monto pagado (₡)</label>
+              <input id="combMonto" type="number" min="0.01" step="0.01" placeholder="Ej. 25000">
+            </div>
+            <div class="field">
+              <label>Litros comprados</label>
+              <input id="combLitros" type="number" min="0.001" step="0.001" placeholder="Ej. 32.5">
+            </div>
+          </div>
+          <div class="muted small" id="combPrecioCalculado" style="margin:0 0 12px">Precio por litro: —</div>
+          <button class="primary" id="guardarCompra">Guardar compra</button>
+        </div>
+        <div class="panel">
+          <div class="row between">
+            <h2>Historial de compras</h2>
+            <span class="muted small" id="contadorCompras">0 compras</span>
+          </div>
+          <div id="historialCombustible">
+            <div class="empty">Todavía no hay compras registradas.</div>
+          </div>
+        </div>
+        <div class="panel">
+          <h2>Exportar compras a Excel (CSV)</h2>
+          <div class="grid">
+            <div class="field">
+              <label>Desde</label>
+              <input id="csvDesde" type="date">
+            </div>
+            <div class="field">
+              <label>Hasta</label>
+              <input id="csvHasta" type="date">
+            </div>
+          </div>
+          <p class="muted small">El archivo incluirá fecha, factura, odómetro, litros y monto. Si dejas las fechas vacías, se exportará todo el historial.</p>
+          <button class="secondary" id="exportarCSV" style="width:100%">Exportar CSV</button>
+        </div>
+      </section>
+      <section id="tab-reportes" class="hidden">
+        <div class="panel">
+          <h2>Reportes</h2>
+          <button class="primary" id="btnReporteDestinos" style="width:100%">Destinos Agregados</button>
+          <div id="reporteDestinos" class="hidden">
+          </div>
+        </div>
+        <div class="panel">
+          <button class="primary" id="btnAbrirJornadas" style="width:100%">Jornadas entre fechas</button>
+          <div id="formJornadas" class="hidden" style="margin-top:14px">
+            <div class="grid">
+              <div class="field">
+                <label>Desde</label>
+                <input id="repDesde" type="date">
+              </div>
+              <div class="field">
+                <label>Hasta</label>
+                <input id="repHasta" type="date">
+              </div>
+            </div>
+            <label class="row" style="margin-bottom:12px;color:var(--txt)">
+              <input id="repDetalle" type="checkbox" style="width:auto">Incluir detalle de destinos</label>
+              <button class="primary" id="btnReporteJornadas">Generar reporte</button>
+              <div id="reporteJornadas">
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <button class="primary" id="btnReporteCombustible" style="width:100%">Cargas de combustible</button>
+            <div id="formReporteCombustible" class="hidden" style="margin-top:14px">
+              <div class="grid">
+                <div class="field">
+                  <label>Desde</label>
+                  <input id="combRepDesde" type="date">
+                </div>
+                <div class="field">
+                  <label>Hasta</label>
+                  <input id="combRepHasta" type="date">
+                </div>
+              </div>
+              <button class="primary" id="btnGenerarReporteCombustible" style="width:100%">Generar reporte</button>
+              <div id="reporteCombustible">
+              </div>
+            </div>
+          </div>
+        </section>
+        <section id="tab-ajustes" class="hidden">
+          <div class="panel">
+            <h2>Respaldo de datos</h2>
+            <p class="muted small">Exporta una copia de seguridad de las jornadas, destinos guardados, compras de combustible y ajustes. También puedes importar un respaldo anterior.</p>
+            <div class="actions">
+              <button class="secondary" id="exportar">Exportar respaldo JSON</button>
+              <button class="secondary" id="importarBtn">Importar respaldo</button>
+              <input id="importarArchivo" type="file" accept=".json,application/json" class="hidden">
+            </div>
+            <p id="estadoRespaldo" class="muted small" role="status" aria-live="polite" style="margin-top:10px">
+            </p>
+            <textarea id="respaldoTexto" rows="6" class="hidden" style="margin-top:12px;font-size:12px">
+            </textarea>
+          </div>
+          <div class="panel">
+            <h2>Costos de combustible</h2>
+            <div class="field">
+              <label>Costo estimado de diésel por kilómetro (₡/km)</label>
+              <input id="costoKm" type="number" min="0" step="0.01" placeholder="Introduce el costo calculado">
+            </div>
+            <button class="primary" id="guardarAjustes">Guardar ajustes</button>
+            <p class="muted small">Se aplica a las jornadas nuevas. Cada jornada conserva el costo por kilómetro vigente cuando se inició; los registros históricos mantienen sus costos originales.</p>
+          </div>
+          <div class="panel" style="border-color:#633039">
+            <h2>Restablecer datos</h2>
+            <p class="muted small">Elimina todas las jornadas, destinos guardados, compras de combustible y el costo configurado. Esta acción no se puede deshacer.</p>
+            <button class="danger" id="eliminarTodos">Eliminar todos los datos</button>
+          </div>
+          <div class="notice">Los datos se guardan solo en este dispositivo. Exporta respaldos JSON periódicamente. Las compras de combustible se almacenan independientemente de las jornadas.</div>
+        </section>
+        <footer>Versión 5 · Los datos se guardan en este dispositivo</footer>
+      </main>
+      <div id="modalImportar" class="hidden">
+        <div class="panel">
+          <h2>Confirmar importación</h2>
+          <p id="textoConfirmarImportacion" class="muted small" style="line-height:1.5">
+          </p>
+          <p class="small">La importación reemplazará los datos actuales, incluidas las jornadas, destinos guardados, ajustes y compras de combustible.</p>
+          <div class="actions">
+            <button class="secondary" id="cancelarImportacion" type="button">Cancelar</button>
+            <button class="primary" id="confirmarImportacion" type="button">Importar respaldo</button>
+          </div>
+        </div>
+      </div>
+      <div id="modalDestino" class="hidden">
+        <div class="panel" style="max-width:650px;margin:20px auto">
+          <div class="row between">
+            <h2>Agregar destino</h2>
+            <button class="secondary" id="cerrarModal">Cerrar</button>
+          </div>
+          <div class="field">
+            <label>Reutilizar un destino guardado</label>
+            <div class="row">
+              <select id="destinoGuardado" style="flex:1">
+                <option value="">＋ Registrar un destino nuevo</option>
+              </select>
+              <button class="secondary" id="editarGuardado" type="button" disabled>Editar</button>
+              <button class="danger" id="eliminarGuardado" type="button" disabled>Eliminar</button>
+            </div>
+            <p class="muted small" id="ayudaGuardados">
+            </p>
+          </div>
+          <div class="grid">
+            <div class="field">
+              <label>Tipo de destino</label>
+              <select id="destTipo">
+                <option>Cliente</option>
+                <option>Tienda</option>
+                <option>Proveedor</option>
+                <option>Encomiendas</option>
+                <option>Trámite de facturas</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Nombre o descripción</label>
+              <input id="destNombre" placeholder="Ej. Cliente A / Municipalidad">
+            </div>
+          </div>
+          <div class="field">
+            <label>Buscar ubicación o dirección</label>
+            <div class="row">
+              <input id="buscarLugar" placeholder="Ej. Municipalidad de Heredia">
+              <button class="primary" id="buscarBtn">Buscar</button>
+            </div>
+          </div>
+          <div id="resultados">
+          </div>
+          <div id="map">
+          </div>
+          <div class="row between" style="margin-top:10px">
+            <span class="muted small" id="ubicacionElegida">No has seleccionado una ubicación.</span>
+            <button class="secondary" id="gpsBtn">Usar mi ubicación</button>
+          </div>
+          <label style="margin-top:12px">Dirección (puedes editarla)</label>
+          <input id="direccionManual" placeholder="Dirección, distrito, cantón">
+          <label class="row" style="margin-top:12px;color:var(--txt)">
+            <input id="guardarCatalogo" type="checkbox" style="width:auto">Guardar este destino para reutilizarlo</label>
+            <div class="actions">
+              <button class="primary" id="confirmarDestino">Agregar a la jornada</button>
+            </div>
+          </div>
+        </div>
+        <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+        <script>
 const DB_NAME='VehiculoEmpresaDB', STORE='data';
 let db,jornadas=[],settings={costoKm:0},jornadaActiva=null,catalogo=[],cargasCombustible=[];
 let map,marker,selectedLoc=null,lastSearch=0,sesion=0;
 const $=id=>document.getElementById(id);
+
+let avisoResolver=null;
+function mostrarModal(texto,conCancelar){
+  return new Promise(res=>{
+    avisoResolver=res;
+    $('avisoTexto').textContent=texto;
+    $('avisoCancelar').classList.toggle('hidden',!conCancelar);
+    $('modalAviso').classList.remove('hidden');
+    $('avisoAceptar').focus();
+  });
+}
+function cerrarAviso(valor){
+  $('modalAviso').classList.add('hidden');
+  const r=avisoResolver;avisoResolver=null;if(r)r(valor);
+}
+$('avisoAceptar').onclick=()=>cerrarAviso(true);
+$('avisoCancelar').onclick=()=>cerrarAviso(false);
+const aviso=t=>mostrarModal(t,false);
+const confirmar=t=>mostrarModal(t,true);
+
 const today=()=>new Date().toLocaleDateString('en-CA');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>'₡'+Number(n||0).toLocaleString('es-CR',{maximumFractionDigits:0});
@@ -212,16 +442,16 @@ const j=jornadaEnCurso(),lista=j?destinosJornada(j):[];
 $('contadorDestinos').textContent=lista.length+' destinos';
 $('destinosActuales').innerHTML=lista.length?lista.map((d,i)=>`<div class="dest"><div class="num">${i+1}</div><div class="dest-info"><strong>${esc(d.nombre)}</strong><small>${esc(d.tipo)} · ${esc(d.address||'Ubicación no seleccionada')}</small></div><button class="danger" onclick="removeDest(${i})">×</button></div>`).join(''):'<div class="empty">Todavía no has agregado destinos.</div>';
 }
-window.removeDest=async i=>{const j=jornadaEnCurso();if(!j)return;if(!confirm('¿Eliminar este destino de la jornada?'))return;destinosJornada(j).splice(i,1);await persist();renderDestinos()};
+window.removeDest=async i=>{const j=jornadaEnCurso();if(!j)return;if(!await confirmar('¿Eliminar este destino de la jornada?'))return;destinosJornada(j).splice(i,1);await persist();renderDestinos()};
 $('fecha').value=today();
 $('iniciar').onclick=async()=>{
-const raw=$('odoInicial').value,odo=Number(raw);if(raw===''||!Number.isFinite(odo)||odo<0)return alert('Introduce un odómetro inicial válido.');
+const raw=$('odoInicial').value,odo=Number(raw);if(raw===''||!Number.isFinite(odo)||odo<0)return aviso('Introduce un odómetro inicial válido.');
 const j={id:crypto.randomUUID(),fecha:$('fecha').value||today(),odoIni:odo,odoFin:null,destinos:[],costoKm:Number(settings.costoKm||0),estado:'abierta'};
 jornadas.push(j);jornadaActiva=j.id;await persist();render();
 };
 $('cancelarJornada').onclick=async()=>{
 const j=jornadaEnCurso();if(!j)return;const txt=destinosJornada(j).length?` Se borrarán también sus ${destinosJornada(j).length} destinos.`:'';
-if(!confirm(`¿Eliminar la jornada del ${j.fecha}?${txt}`))return;
+if(!await confirmar(`¿Eliminar la jornada del ${j.fecha}?${txt}`))return;
 jornadas=jornadas.filter(x=>x.id!==j.id);jornadaActiva=null;await persist();render();
 };
 $('abrirDestino').onclick=()=>openDestModal();$('cerrarModal').onclick=()=>$('modalDestino').classList.add('hidden');
@@ -230,7 +460,7 @@ $('destinoGuardado').innerHTML='<option value="">＋ Registrar un destino nuevo<
 $('destinoGuardado').value=selectedId;$('editarGuardado').disabled=!selectedId;$('eliminarGuardado').disabled=!selectedId;
 }
 function openDestModal(){
-if(!jornadaEnCurso())return alert('Primero inicia una jornada.');
+if(!jornadaEnCurso())return aviso('Primero inicia una jornada.');
 const token=++sesion;selectedLoc=null;$('destNombre').value='';$('destTipo').value='Cliente';$('buscarLugar').value='';$('direccionManual').value='';
 $('resultados').innerHTML='';$('guardarCatalogo').checked=false;if(marker){marker.remove();marker=null}
 renderCatalogoSelect();$('ayudaGuardados').textContent=catalogo.length?`Hay ${catalogo.length} destinos guardados disponibles.`:'Todavía no hay destinos guardados.';
@@ -252,13 +482,13 @@ if(selectedLoc){if(marker)marker.remove();marker=L.marker([selectedLoc.lat,selec
 $('editarGuardado').onclick=async()=>{
 const id=$('destinoGuardado').value,d=catalogo.find(x=>x.id===id);if(!d)return;
 const nombre=$('destNombre').value.trim(),address=$('direccionManual').value.trim()||selectedLoc?.address||'';
-if(!nombre||!address)return alert('Completa el nombre y la dirección antes de actualizar.');
+if(!nombre||!address)return aviso('Completa el nombre y la dirección antes de actualizar.');
 Object.assign(d,{nombre,tipo:tipoDestinoValido($('destTipo').value),address,lat:selectedLoc?.lat??null,lon:selectedLoc?.lon??null});
-await persist();renderCatalogoSelect(id);alert('Destino actualizado.');
+await persist();renderCatalogoSelect(id);aviso('Destino actualizado.');
 };
 $('eliminarGuardado').onclick=async()=>{
 const id=$('destinoGuardado').value,d=catalogo.find(x=>x.id===id);if(!d)return;
-if(!confirm(`¿Eliminar "${d.nombre}" del catálogo? Los destinos ya registrados en jornadas no se modifican.`))return;
+if(!await confirmar(`¿Eliminar "${d.nombre}" del catálogo? Los destinos ya registrados en jornadas no se modifican.`))return;
 catalogo=catalogo.filter(x=>x.id!==id);await persist();selectedLoc=null;renderCatalogoSelect();$('destNombre').value='';$('direccionManual').value='';
 $('ubicacionElegida').textContent='No has seleccionado una ubicación.';$('ayudaGuardados').textContent=catalogo.length?`Hay ${catalogo.length} destinos guardados disponibles.`:'Todavía no hay destinos guardados.';
 };
@@ -269,7 +499,7 @@ if(marker)marker.remove();marker=L.marker([selectedLoc.lat,selectedLoc.lon]).add
 }
 $('buscarLugar').addEventListener('input',()=>sesion++);$('direccionManual').addEventListener('input',()=>sesion++);
 $('buscarBtn').onclick=async()=>{
-const q=$('buscarLugar').value.trim();if(!q)return alert('Escribe el nombre de un lugar o una dirección.');
+const q=$('buscarLugar').value.trim();if(!q)return aviso('Escribe el nombre de un lugar o una dirección.');
 const espera=1100-(Date.now()-lastSearch);if(espera>0)await new Promise(r=>setTimeout(r,espera));lastSearch=Date.now();$('resultados').textContent='Buscando…';
 try{
 const res=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=cr&q='+encodeURIComponent(q),{headers:{'Accept-Language':'es'}});
@@ -280,12 +510,12 @@ $('resultados').querySelectorAll('.result').forEach(el=>el.onclick=()=>chooseLoc
 };
 $('gpsBtn').onclick=()=>{
 const btn=$('gpsBtn');btn.disabled=true;btn.textContent='Obteniendo ubicación…';
-navigator.geolocation.getCurrentPosition(p=>{chooseLoc({lat:p.coords.latitude,lon:p.coords.longitude,display_name:'Mi ubicación actual'});btn.disabled=false;btn.textContent='Usar mi ubicación'},()=>{btn.disabled=false;btn.textContent='Usar mi ubicación';alert('No fue posible obtener la ubicación. Revisa los permisos del navegador.')},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+navigator.geolocation.getCurrentPosition(p=>{chooseLoc({lat:p.coords.latitude,lon:p.coords.longitude,display_name:'Mi ubicación actual'});btn.disabled=false;btn.textContent='Usar mi ubicación'},()=>{btn.disabled=false;btn.textContent='Usar mi ubicación';aviso('No fue posible obtener la ubicación. Revisa los permisos del navegador.')},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 };
 $('confirmarDestino').onclick=async()=>{
-const j=jornadaEnCurso();if(!j)return alert('Primero inicia una jornada.');
-const nombre=$('destNombre').value.trim();if(!nombre)return alert('Escribe el nombre o descripción del destino.');
-const address=$('direccionManual').value.trim()||selectedLoc?.address||'';if(!address&&!selectedLoc)return alert('Selecciona una ubicación, usa GPS o escribe una dirección.');
+const j=jornadaEnCurso();if(!j)return aviso('Primero inicia una jornada.');
+const nombre=$('destNombre').value.trim();if(!nombre)return aviso('Escribe el nombre o descripción del destino.');
+const address=$('direccionManual').value.trim()||selectedLoc?.address||'';if(!address&&!selectedLoc)return aviso('Selecciona una ubicación, usa GPS o escribe una dirección.');
 const tipo=tipoDestinoValido($('destTipo').value),lat=selectedLoc?.lat??null,lon=selectedLoc?.lon??null;
 destinosJornada(j).push({id:crypto.randomUUID(),tipo,nombre,address,lat,lon});
 if($('guardarCatalogo').checked&&!$('destinoGuardado').value){const existe=catalogo.some(x=>x.nombre.toLowerCase()===nombre.toLowerCase()&&x.address===address);if(!existe)catalogo.push({id:crypto.randomUUID(),tipo,nombre,address,lat,lon})}
@@ -294,10 +524,10 @@ await persist();renderDestinos();$('modalDestino').classList.add('hidden');
 
 $('cerrarJornada').onclick=async()=>{
 const j=jornadaEnCurso();if(!j)return;
-if(!destinosJornada(j).length)return alert('Agrega al menos un destino antes de cerrar la jornada.');
+if(!destinosJornada(j).length)return aviso('Agrega al menos un destino antes de cerrar la jornada.');
 const raw=$('odoFinalDia').value,fin=Number(raw);
-if(raw===''||!Number.isFinite(fin)||fin<Number(j.odoIni))return alert('El odómetro final debe ser igual o mayor al odómetro inicial de la jornada.');
-j.odoFin=fin;j.estado='cerrada';jornadaActiva=null;$('odoFinalDia').value='';await persist();render();alert('Jornada cerrada y guardada.');
+if(raw===''||!Number.isFinite(fin)||fin<Number(j.odoIni))return aviso('El odómetro final debe ser igual o mayor al odómetro inicial de la jornada.');
+j.odoFin=fin;j.estado='cerrada';jornadaActiva=null;$('odoFinalDia').value='';await persist();render();aviso('Jornada cerrada y guardada.');
 };
 
 function renderHistorial(){
@@ -325,7 +555,7 @@ el.innerHTML=lista.map(c=>`<div class="list-item">
 }
 window.eliminarCompra=async id=>{
 const c=cargasCombustible.find(x=>x.id===id);if(!c)return;
-if(!confirm(`¿Eliminar la compra con factura "${c.factura}" del ${c.fecha}?`))return;
+if(!await confirmar(`¿Eliminar la compra con factura "${c.factura}" del ${c.fecha}?`))return;
 cargasCombustible=cargasCombustible.filter(x=>x.id!==id);await persist();renderCombustible();
 };
 function actualizarPrecioCompra(){
@@ -337,13 +567,13 @@ $('combFecha').value=today();
 $('guardarCompra').onclick=async()=>{
 const fecha=$('combFecha').value,factura=$('combFactura').value.trim(),odoRaw=$('combOdo').value,montoRaw=$('combMonto').value,litrosRaw=$('combLitros').value;
 const odo=Number(odoRaw),monto=Number(montoRaw),litros=Number(litrosRaw);
-if(!fecha)return alert('Selecciona la fecha de compra.');
-if(!factura)return alert('El número de factura o documento es obligatorio.');
-if(odoRaw===''||!Number.isFinite(odo)||odo<0)return alert('Introduce un odómetro válido.');
-if(montoRaw===''||!Number.isFinite(monto)||monto<=0)return alert('Introduce un monto pagado mayor que cero.');
-if(litrosRaw===''||!Number.isFinite(litros)||litros<=0)return alert('Introduce una cantidad de litros mayor que cero.');
+if(!fecha)return aviso('Selecciona la fecha de compra.');
+if(!factura)return aviso('El número de factura o documento es obligatorio.');
+if(odoRaw===''||!Number.isFinite(odo)||odo<0)return aviso('Introduce un odómetro válido.');
+if(montoRaw===''||!Number.isFinite(monto)||monto<=0)return aviso('Introduce un monto pagado mayor que cero.');
+if(litrosRaw===''||!Number.isFinite(litros)||litros<=0)return aviso('Introduce una cantidad de litros mayor que cero.');
 cargasCombustible.push({id:crypto.randomUUID(),fecha,factura,odo,monto,litros,creado:new Date().toISOString()});
-await persist();$('combFecha').value=today();$('combFactura').value='';$('combOdo').value='';$('combMonto').value='';$('combLitros').value='';actualizarPrecioCompra();renderCombustible();alert('Compra de combustible guardada.');
+await persist();$('combFecha').value=today();$('combFactura').value='';$('combOdo').value='';$('combMonto').value='';$('combLitros').value='';actualizarPrecioCompra();renderCombustible();aviso('Compra de combustible guardada.');
 };
 
 function filtrarCargas(desde,hasta){
@@ -352,7 +582,7 @@ return cargasCombustible.filter(c=>(!desde||c.fecha>=desde)&&(!hasta||c.fecha<=h
 }
 $('btnGenerarReporteCombustible').onclick=()=>{
 const desde=$('combRepDesde').value,hasta=$('combRepHasta').value,cont=$('reporteCombustible');
-let lista;try{lista=filtrarCargas(desde,hasta)}catch(e){return alert(e.message)}
+let lista;try{lista=filtrarCargas(desde,hasta)}catch(e){return aviso(e.message)}
 if(!lista.length){cont.innerHTML='<div class="empty">No hay compras de combustible en ese período.</div>';return}
 const total=lista.reduce((s,c)=>s+Number(c.monto),0),litros=lista.reduce((s,c)=>s+Number(c.litros),0),prom=litros?total/litros:0;
 const resumen=`<div class="report-grid">
@@ -406,8 +636,8 @@ form.classList.toggle('hidden');
 function csvEscape(v){return '"'+String(v??'').replace(/"/g,'""')+'"'}
 $('exportarCSV').onclick=async()=>{
 const desde=$('csvDesde').value,hasta=$('csvHasta').value;let lista;
-try{lista=filtrarCargas(desde,hasta)}catch(e){return alert(e.message)}
-if(!lista.length)return alert('No hay compras para exportar en el período seleccionado.');
+try{lista=filtrarCargas(desde,hasta)}catch(e){return aviso(e.message)}
+if(!lista.length)return aviso('No hay compras para exportar en el período seleccionado.');
 const filas=[['Fecha','Factura','Odómetro (km)','Litros','Monto (CRC)'],...lista.map(c=>[c.fecha,c.factura,Number(c.odo).toString(),Number(c.litros).toString(),Number(c.monto).toFixed(2)])];
 const contenido='\uFEFF'+filas.map(f=>f.map(csvEscape).join(';')).join('\r\n');
 const nombre='compras_combustible_'+(desde||'inicio')+'_a_'+(hasta||'hoy')+'.csv';
@@ -417,8 +647,8 @@ if(esIOS){
 const archivo=new File([blob],nombre,{type:'text/csv;charset=utf-8;'});
 try{if(navigator.canShare&&navigator.canShare({files:[archivo]})){await navigator.share({files:[archivo],title:nombre});return}}catch(e){if(e.name==='AbortError')return}
 }
-try{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);if(!esIOS)alert('Archivo CSV preparado. Revisa Descargas.');}
-catch(e){alert('No fue posible exportar el archivo CSV en este navegador.')}
+try{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);if(!esIOS)aviso('Archivo CSV preparado. Revisa Descargas.');}
+catch(e){aviso('No fue posible exportar el archivo CSV en este navegador.')}
 };
 
 function mapaUrl(d){if(d.lat!=null&&d.lon!=null)return 'https://www.google.com/maps?q='+Number(d.lat)+','+Number(d.lon);if(d.address)return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(d.address);return ''}
@@ -433,7 +663,7 @@ ${g?`<details style="margin-top:8px"><summary class="map-link" style="list-style
 }
 function renderReporteJornadas(){
 const desde=$('repDesde').value,hasta=$('repHasta').value,detalle=$('repDetalle').checked,cont=$('reporteJornadas');
-if(!desde||!hasta)return alert('Selecciona la fecha inicial y la final.');if(desde>hasta)return alert('La fecha inicial no puede ser mayor que la final.');
+if(!desde||!hasta)return aviso('Selecciona la fecha inicial y la final.');if(desde>hasta)return aviso('La fecha inicial no puede ser mayor que la final.');
 const lista=jornadas.filter(j=>j.fecha>=desde&&j.fecha<=hasta).sort((a,b)=>a.fecha.localeCompare(b.fecha));
 if(!lista.length){cont.innerHTML='<div class="empty">No hay jornadas en ese período.</div>';return}
 const cerradas=lista.filter(j=>j.odoFin!=null),km=cerradas.reduce((s,j)=>s+kmJornada(j),0),costo=cerradas.reduce((s,j)=>s+costoJornada(j),0),destinos=lista.reduce((s,j)=>s+destinosJornada(j).length,0);
@@ -448,13 +678,13 @@ cont.innerHTML=resumen+filas;
 $('btnReporteDestinos').onclick=()=>{const cont=$('reporteDestinos');if(!cont.classList.contains('hidden')){cont.classList.add('hidden');return}renderReporteDestinos();cont.classList.remove('hidden')};
 $('btnAbrirJornadas').onclick=()=>{const f=$('formJornadas'),abriendo=f.classList.contains('hidden');if(abriendo){$('repDesde').value=today();$('repHasta').value=today()}f.classList.toggle('hidden')};
 $('btnReporteJornadas').onclick=renderReporteJornadas;
-$('guardarAjustes').onclick=async()=>{const v=Number($('costoKm').value);if($('costoKm').value===''||!Number.isFinite(v)||v<0)return alert('Introduce un costo válido.');settings.costoKm=v;await persist();alert('Ajustes guardados.')};
+$('guardarAjustes').onclick=async()=>{const v=Number($('costoKm').value);if($('costoKm').value===''||!Number.isFinite(v)||v<0)return aviso('Introduce un costo válido.');settings.costoKm=v;await persist();aviso('Ajustes guardados.')};
 $('eliminarTodos').onclick=async()=>{
-if(!confirm('¿Eliminar TODOS los datos, incluidas las compras de combustible? Esta acción no se puede deshacer.'))return;
-if(!confirm('Confirmación final: ¿comenzar desde cero?'))return;
+if(!await confirmar('¿Eliminar TODOS los datos, incluidas las compras de combustible? Esta acción no se puede deshacer.'))return;
+if(!await confirmar('Confirmación final: ¿comenzar desde cero?'))return;
 await new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).clear();tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});
 jornadas=[];settings={costoKm:0};catalogo=[];cargasCombustible=[];jornadaActiva=null;selectedLoc=null;$('costoKm').value='';
-render();renderHistorial();renderCombustible();setTab('registro');alert('Todos los datos fueron eliminados.');
+render();renderHistorial();renderCombustible();setTab('registro');aviso('Todos los datos fueron eliminados.');
 };
 
 /* Respaldo integral: incluye jornadas, ajustes, catálogo y compras de combustible. */
@@ -464,16 +694,31 @@ const contenido=JSON.stringify({version:5,exportado:new Date().toISOString(),jor
 const blob=new Blob([contenido],{type:'application/json'});
 const esIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 if(esIOS){const archivo=new File([blob],nombre,{type:'application/json'});try{if(navigator.canShare&&navigator.canShare({files:[archivo]})){await navigator.share({files:[archivo],title:nombre});return}}catch(e){if(e.name==='AbortError')return}}
-try{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);if(!esIOS)alert('Respaldo guardado: '+nombre+'. Revisa Descargas.')}catch(e){alert('No fue posible exportar el respaldo.')}
+try{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);if(!esIOS)aviso('Respaldo guardado: '+nombre+'. Revisa Descargas.')}catch(e){aviso('No fue posible exportar el respaldo.')}
 };
-$('importarBtn').onclick=()=>$('importarArchivo').click();
+let respaldoPendiente=null;
+$('importarBtn').onclick=()=>{$('estadoRespaldo').textContent='';$('importarArchivo').click()};
+$('cancelarImportacion').onclick=()=>{respaldoPendiente=null;$('modalImportar').classList.add('hidden');$('importarArchivo').value=''};
 $('importarArchivo').onchange=async e=>{
 const f=e.target.files[0];if(!f)return;
 try{
 const data=JSON.parse(await f.text());if(!Array.isArray(data.jornadas))throw Error('formato');
 const version=Number(data.version||1);if(version>5)throw Error('version');
 const mensaje=version===4?'Este respaldo es V4. Las rutas se convertirán en una lista de destinos por jornada. Se conservará una copia histórica de las rutas y sus costos.':version===5?'Este respaldo ya tiene formato V5.':'Este respaldo pertenece a una versión anterior. Se intentará convertir al formato V5.';
-if(!confirm(mensaje+'\n\nLa importación reemplazará los datos actuales, incluidas las compras de combustible. ¿Continuar?')){e.target.value='';return}
+respaldoPendiente={data,version};
+$('textoConfirmarImportacion').textContent=mensaje;
+$('modalImportar').classList.remove('hidden');
+}catch(err){
+$('estadoRespaldo').textContent=err.message==='version'?'Este respaldo fue creado por una versión más nueva y no se puede importar aquí.':'El archivo no tiene un formato de respaldo válido. '+(err.message||'');
+e.target.value='';
+}
+};
+$('confirmarImportacion').onclick=async()=>{
+if(!respaldoPendiente)return;
+const {data,version}=respaldoPendiente;
+$('confirmarImportacion').disabled=true;
+$('confirmarImportacion').textContent='Importando…';
+try{
 const nuevasSettings=data.settings||{costoKm:0};
 const jornadasConvertidas=data.jornadas.map(j=>migrarJornada(j));
 const nuevoCatalogo=(data.catalogo||[]).map(d=>({...d,tipo:tipoDestinoValido(d.tipo)}));
@@ -483,9 +728,19 @@ await dbSetMany({jornadas:jornadasConvertidas,settings:nuevasSettings,catalogo:n
 jornadas=jornadasConvertidas;settings=nuevasSettings;catalogo=nuevoCatalogo;cargasCombustible=nuevasCargas;
 jornadaActiva=jornadas.find(j=>j.estado==='abierta')?.id||null;
 $('costoKm').value=settings.costoKm||0;render();renderHistorial();renderCombustible();
-alert(version===4?'Respaldo V4 importado y convertido a V5 correctamente.':'Respaldo importado correctamente.');
-}catch(err){alert(err.message==='version'?'Este respaldo fue creado por una versión más nueva y no se puede importar aquí.':'El archivo no tiene un formato de respaldo válido. '+(err.message||''))}
-e.target.value='';
+$('estadoRespaldo').textContent=version===4?'Respaldo V4 importado y convertido a V5 correctamente.':'Respaldo importado correctamente.';
+$('modalImportar').classList.add('hidden');
+respaldoPendiente=null;
+$('importarArchivo').value='';
+}catch(err){
+$('modalImportar').classList.add('hidden');
+$('estadoRespaldo').textContent='No fue posible importar el respaldo. '+(err.message||'');
+respaldoPendiente=null;
+$('importarArchivo').value='';
+}finally{
+$('confirmarImportacion').disabled=false;
+$('confirmarImportacion').textContent='Importar respaldo';
+}
 };
 
 (async()=>{
@@ -498,8 +753,8 @@ if(jornadas.some(j=>Array.isArray(j.rutas))){jornadas=jornadas.map(migrarJornada
 jornadaActiva=jornadas.find(j=>j.estado==='abierta')?.id||null;
 $('costoKm').value=settings.costoKm||'';$('combFecha').value=today();
 render();renderCombustible();
-}catch(e){alert('No fue posible inicializar el almacenamiento local. '+e.message)}
+}catch(e){aviso('No fue posible inicializar el almacenamiento local. '+e.message)}
 })();
 </script>
-</body>
-</html>
+      </body>
+    </html>
