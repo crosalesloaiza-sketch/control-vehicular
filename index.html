@@ -657,8 +657,8 @@ function wazeUrl(d){if(d.lat!=null&&d.lon!=null)return 'https://waze.com/ul?ll='
 function renderReporteDestinos(){
 const lista=[...catalogo].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
 $('reporteDestinos').innerHTML=lista.length?lista.map(d=>{
-const g=mapaUrl(d),w=wazeUrl(d);
-return `<div class="list-item"><strong>${esc(d.nombre)}</strong> <span class="small muted">(${esc(d.tipo)})</span><div class="small muted" style="margin-top:3px">${esc(d.address||'Sin ubicación')}</div><div class="row" style="margin-top:8px;gap:8px">${g?`<a class="map-link" href="${esc(g)}" target="_blank" rel="noopener" style="margin-top:0;flex:1">Google Maps</a><a class="map-link" href="${esc(w)}" target="_blank" rel="noopener" style="margin-top:0;flex:1;background:#33ccff;color:#111">Waze</a>`:'<span class="small muted">Sin ubicación para abrir en el mapa</span>'}</div></div>`;
+const w=wazeUrl(d);
+return `<div class="list-item"><div class="row between" style="align-items:flex-start;gap:10px"><div style="min-width:0"><strong>${esc(d.nombre)} <span class="small muted" style="font-weight:400">(${esc(d.tipo)})</span></strong><div class="small muted" style="margin-top:3px">${esc(d.address||'Sin ubicación')}</div></div>${w?`<a href="${esc(w)}" target="_blank" rel="noopener" class="small" style="color:#7fb2ff;white-space:nowrap;text-decoration:none;padding:2px 0;flex:none">📍 Abrir en el mapa</a>`:'<span class="small muted">Sin ubicación</span>'}</div></div>`;
 }).join(''):'<div class="empty">No hay destinos guardados en la lista.</div>';
 }
 function renderReporteJornadas(){
