@@ -168,73 +168,25 @@
       margin-bottom: 4px;
     }
 
-    .client-form-grid {
-      display: grid;
-      grid-template-columns: minmax(200px, 1.4fr) auto auto;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    @media (max-width: 720px) {
-      .client-form-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .client-list {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-      gap: 8px;
-    }
-
-    @media (max-width: 600px) {
-      .client-list {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .client-card {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      background: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-
-    .client-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-    }
-
-    .client-info {
-      min-width: 0;
-      flex: 1;
-    }
-
-    .client-name {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--primary);
-      white-space: normal;
-      overflow-wrap: anywhere;
-      line-height: 1.25;
-    }
-
-    .client-loc {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-
-    .client-actions {
+    .nav-links-cell {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 6px;
+    }
+
+    .client-draft-map {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .client-draft-coords {
+      font-size: 0.8rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .btn-link-map {
@@ -247,9 +199,8 @@
       font-size: 0.78rem;
       font-weight: 700;
       cursor: pointer;
-      flex: 1;
       text-align: center;
-      min-width: 64px;
+      white-space: nowrap;
     }
 
     .btn-link-map:hover {
@@ -314,6 +265,10 @@
       min-width: 780px;
     }
 
+    table.clients-table {
+      min-width: 720px;
+    }
+
     table.jornadas-table thead th:nth-child(1) { width: 142px; }
     table.jornadas-table thead th:nth-child(2) { width: 112px; }
     table.jornadas-table thead th:nth-child(3) { width: 330px; }
@@ -328,6 +283,11 @@
     table.fuel-table thead th:nth-child(4) { width: 140px; }
     table.fuel-table thead th:nth-child(5) { width: 115px; }
     table.fuel-table thead th:nth-child(6) { width: 90px; }
+
+    table.clients-table thead th:nth-child(1) { width: 290px; }
+    table.clients-table thead th:nth-child(2) { width: 185px; }
+    table.clients-table thead th:nth-child(3) { width: 215px; }
+    table.clients-table thead th:nth-child(4) { width: 90px; }
 
     thead th {
       background: var(--primary);
@@ -358,6 +318,7 @@
       border-top: 1px solid var(--border);
       font-size: 0.88rem;
       vertical-align: middle;
+      overflow-wrap: anywhere;
     }
 
     tr.jornada-row {
@@ -727,21 +688,21 @@
     </section>
 
     <section class="tab-view" id="view-combustible" role="tabpanel">
-      <div class="fuel-summary" aria-label="Resumen acumulado de combustible">
+      <div class="fuel-summary" aria-label="Resumen mensual de combustible">
         <div class="summary-card">
-          <div class="summary-label">Km recorridos (acumulado)</div>
+          <div class="summary-label">Km recorridos (mes)</div>
           <div class="summary-value" id="sum-km">—</div>
         </div>
         <div class="summary-card">
-          <div class="summary-label">Litros del tramo</div>
+          <div class="summary-label">Litros del mes</div>
           <div class="summary-value" id="sum-litros">—</div>
         </div>
         <div class="summary-card">
-          <div class="summary-label">Rendimiento prom.</div>
+          <div class="summary-label">Rendimiento (mes)</div>
           <div class="summary-value" id="sum-kml">—</div>
         </div>
         <div class="summary-card">
-          <div class="summary-label">Costo por km</div>
+          <div class="summary-label">Costo por km (mes)</div>
           <div class="summary-value" id="sum-costokm">—</div>
         </div>
       </div>
@@ -764,15 +725,18 @@
     </section>
 
     <section class="tab-view" id="view-clientes" role="tabpanel">
-      <div class="section-card">
-        <h2 class="panel-title">Clientes frecuentes (nombre + ubicación en mapa)</h2>
-        <div class="client-form-grid">
-          <input type="text" id="nuevo-cliente-input" placeholder="Nombre del cliente (ej. Ferretería Central)..." />
-          <button type="button" class="btn-secondary" id="btn-elegir-mapa">Elegir en mapa</button>
-          <button type="button" class="btn-primary" id="btn-agregar-cliente">Guardar cliente</button>
-        </div>
-        <div class="meta" id="estado-ubicacion-draft" style="margin-bottom:10px;">Sin ubicación seleccionada aún.</div>
-        <div class="client-list" id="lista-clientes"></div>
+      <div class="grid-wrapper">
+        <table class="clients-table">
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Ubicación</th>
+              <th>Navegación</th>
+              <th class="actions">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="clientes-body"></tbody>
+        </table>
       </div>
     </section>
 
@@ -1180,13 +1144,13 @@
     }
 
     function actualizarTextoUbicacionDraft() {
-      const el = document.getElementById("estado-ubicacion-draft");
+      const el = document.getElementById("client-draft-coords");
+      if (!el) return;
       if (!ubicacionPendienteNuevo) {
-        el.textContent = "Sin ubicación seleccionada aún (puedes guardar el nombre y asignar el mapa después).";
+        el.textContent = "Sin mapa";
         return;
       }
-      el.textContent = `Ubicación lista: ${ubicacionPendienteNuevo.lat.toFixed(5)}, ${ubicacionPendienteNuevo.lng.toFixed(5)}` +
-        (ubicacionPendienteNuevo.etiqueta ? ` · ${ubicacionPendienteNuevo.etiqueta}` : "");
+      el.textContent = `${ubicacionPendienteNuevo.lat.toFixed(4)}, ${ubicacionPendienteNuevo.lng.toFixed(4)}`;
     }
 
     function guardarClienteCatalogo() {
@@ -1214,49 +1178,68 @@
 
       input.value = "";
       ubicacionPendienteNuevo = null;
-      actualizarTextoUbicacionDraft();
       refrescarVista("Cliente guardado con su ubicación.", true);
     }
 
     function eliminarClienteCatalogo(nombre) {
-      const clientes = getClientes().filter(c => c.nombre !== nombre);
+      const clientes = getClientes().filter(c => c.nombre.toLowerCase() !== nombre.toLowerCase());
       writeJson(STORAGE_KEYS.clientes, clientes);
       refrescarVista("Cliente eliminado.", true);
     }
 
     function renderClientesCatalogo() {
-      const cont = document.getElementById("lista-clientes");
+      const tbody = document.getElementById("clientes-body");
       const clientes = getClientes();
+      tbody.innerHTML = "";
+
       if (!clientes.length) {
-        cont.innerHTML = `<span class="meta">Aún no hay clientes guardados.</span>`;
-        return;
+        tbody.innerHTML = `<tr><td colspan="4" class="empty-note">Sin clientes guardados.</td></tr>`;
+      } else {
+        clientes.forEach((cli, idx) => {
+          const tieneCoord = typeof cli.lat === "number" && typeof cli.lng === "number";
+          const locText = tieneCoord ? `${cli.lat.toFixed(4)}, ${cli.lng.toFixed(4)}` : "Sin mapa";
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td><strong>${escapeHtml(cli.nombre)}</strong></td>
+            <td class="calc-cell">${escapeHtml(locText)}</td>
+            <td>
+              <div class="nav-links-cell">
+                <button type="button" class="btn-link-map btn-edit-map" title="Elegir o cambiar ubicación en mapa">Mapa</button>
+                ${tieneCoord ? renderNavLinks(cli) : ""}
+              </div>
+            </td>
+            <td class="actions">
+              <button type="button" class="btn-del" title="Eliminar cliente">×</button>
+            </td>
+          `;
+
+          tr.querySelector(".btn-edit-map").addEventListener("click", () => abrirModalMapa({ clienteIndex: idx }));
+          tr.querySelector(".btn-del").addEventListener("click", () => eliminarClienteCatalogo(cli.nombre));
+          tbody.appendChild(tr);
+        });
       }
-      cont.innerHTML = "";
-      clientes.forEach((cli, idx) => {
-        const card = document.createElement("div");
-        card.className = "client-card";
 
-        const tieneCoord = typeof cli.lat === "number" && typeof cli.lng === "number";
-        const locText = tieneCoord ? `${cli.lat.toFixed(4)}, ${cli.lng.toFixed(4)}` : "Sin mapa";
-
-        card.innerHTML = `
-          <div class="client-top">
-            <div class="client-info">
-              <div class="client-name">${escapeHtml(cli.nombre)}</div>
-              <div class="client-loc">${escapeHtml(locText)}</div>
-            </div>
-            <button type="button" class="btn-del" title="Eliminar cliente">×</button>
+      const inputRow = document.createElement("tr");
+      inputRow.className = "active-row";
+      inputRow.innerHTML = `
+        <td><input type="text" id="nuevo-cliente-input" placeholder="Nombre del cliente (ej. Ferretería Central)..." /></td>
+        <td>
+          <div class="client-draft-map">
+            <button type="button" class="btn-secondary" id="btn-elegir-mapa">Mapa</button>
+            <span class="client-draft-coords" id="client-draft-coords">Sin mapa</span>
           </div>
-          <div class="client-actions">
-            <button type="button" class="btn-link-map btn-edit-map" title="Elegir o cambiar ubicación en mapa">Mapa</button>
-            ${tieneCoord ? renderNavLinks(cli) : ""}
-          </div>
-        `;
+        </td>
+        <td class="meta">Se habilita al guardar con mapa</td>
+        <td class="actions">
+          <button type="button" class="btn-add-circle" id="btn-agregar-cliente" title="Guardar cliente">+</button>
+        </td>
+      `;
+      tbody.appendChild(inputRow);
 
-        card.querySelector(".btn-edit-map").addEventListener("click", () => abrirModalMapa({ clienteIndex: idx }));
-        card.querySelector(".btn-del").addEventListener("click", () => eliminarClienteCatalogo(cli.nombre));
-        cont.appendChild(card);
-      });
+      document.getElementById("btn-elegir-mapa").addEventListener("click", () => abrirModalMapa({ clienteIndex: null }));
+      document.getElementById("btn-agregar-cliente").addEventListener("click", guardarClienteCatalogo);
+      actualizarTextoUbicacionDraft();
     }
 
     function initMapaSiNoExiste() {
@@ -1314,7 +1297,7 @@
           return;
         }
       } else {
-        const nombreActual = document.getElementById("nuevo-cliente-input").value.trim();
+        const nombreActual = document.getElementById("nuevo-cliente-input")?.value.trim() || "";
         titulo.textContent = nombreActual ? `Ubicación — ${nombreActual}` : "Seleccionar ubicación del cliente";
         if (ubicacionPendienteNuevo) {
           setPinMapa(ubicacionPendienteNuevo.lat, ubicacionPendienteNuevo.lng, ubicacionPendienteNuevo.etiqueta || "");
@@ -1384,6 +1367,52 @@
       document.getElementById("modal-mapa").close();
     }
 
+    function construirOpcionesClientes(clientes) {
+      return [
+        `<option value="">— Elegir cliente —</option>`,
+        ...clientes.map(c => {
+          const pin = (typeof c.lat === "number" && typeof c.lng === "number") ? " 📍" : "";
+          return `<option value="${escapeHtml(c.nombre)}">${escapeHtml(c.nombre)}${pin}</option>`;
+        })
+      ].join("");
+    }
+
+    function renderChipsBorrador(destinos, clientes) {
+      const cont = document.querySelector("#jornadas-body .stop-chips");
+      if (!cont) return;
+
+      cont.innerHTML = (destinos || [])
+        .map((d, idx) => {
+          const coords = resolverCoordenadasDestino(d, clientes);
+          const locClass = coords ? "has-loc" : "no-loc";
+          const locTitle = coords ? "Abrir mapa de navegación" : "Sin ubicación guardada";
+          return `
+            <span class="stop-chip">
+              <button type="button" class="stop-chip-nav ${locClass}" data-idx="${idx}" title="${locTitle}">
+                ${idx + 1}. ${escapeHtml(d.nombre)}${d.hora ? ` (${escapeHtml(d.hora)})` : ""}
+              </button>
+              <button type="button" class="stop-chip-del" data-idx="${idx}" title="Quitar">×</button>
+            </span>
+          `;
+        })
+        .join("");
+
+      cont.querySelectorAll(".stop-chip-nav").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const destino = (getBorrador().destinos || [])[Number(btn.dataset.idx)];
+          if (!destino) return;
+          abrirNavegacionDestino(destino.nombre, resolverCoordenadasDestino(destino, getClientes()));
+        });
+      });
+
+      cont.querySelectorAll(".stop-chip-del").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          quitarDestinoBorrador(Number(btn.dataset.idx));
+        });
+      });
+    }
+
     function agregarDestinoAlBorrador() {
       const select = document.getElementById("sel-cliente");
       const custom = document.getElementById("in-destino-extra");
@@ -1395,11 +1424,13 @@
 
       const clientes = getClientes();
       const match = clientes.find(c => c.nombre.toLowerCase() === elegido.toLowerCase());
+      let creoClienteNuevo = false;
 
       if (custom.value.trim() && !match) {
         clientes.push({ nombre: elegido, lat: null, lng: null, etiqueta: "" });
         clientes.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
         writeJson(STORAGE_KEYS.clientes, clientes);
+        creoClienteNuevo = true;
       }
 
       const borrador = getBorrador();
@@ -1410,8 +1441,13 @@
         lng: match?.lng ?? null
       });
       writeJson(STORAGE_KEYS.borrador, borrador);
+
       custom.value = "";
-      renderJornadas();
+      if (creoClienteNuevo && select) {
+        select.innerHTML = construirOpcionesClientes(clientes);
+      }
+      if (select) select.value = "";
+      renderChipsBorrador(borrador.destinos, clientes);
       mostrarMensaje(`Destino agregado: ${elegido}`, true);
     }
 
@@ -1419,7 +1455,7 @@
       const borrador = getBorrador();
       borrador.destinos.splice(index, 1);
       writeJson(STORAGE_KEYS.borrador, borrador);
-      renderJornadas();
+      renderChipsBorrador(borrador.destinos, getClientes());
     }
 
     function actualizarPreviewKm() {
@@ -1614,30 +1650,7 @@
 
       const activeRow = document.createElement("tr");
       activeRow.className = "active-row";
-
-      const optionsHtml = [
-        `<option value="">— Elegir cliente —</option>`,
-        ...clientes.map(c => {
-          const pin = (typeof c.lat === "number" && typeof c.lng === "number") ? " 📍" : "";
-          return `<option value="${escapeHtml(c.nombre)}">${escapeHtml(c.nombre)}${pin}</option>`;
-        })
-      ].join("");
-
-      const chipsHtml = (borrador.destinos || [])
-        .map((d, idx) => {
-          const coords = resolverCoordenadasDestino(d, clientes);
-          const locClass = coords ? "has-loc" : "no-loc";
-          const locTitle = coords ? "Abrir mapa de navegación" : "Sin ubicación guardada";
-          return `
-            <span class="stop-chip">
-              <button type="button" class="stop-chip-nav ${locClass}" data-idx="${idx}" title="${locTitle}">
-                ${idx + 1}. ${escapeHtml(d.nombre)}${d.hora ? ` (${escapeHtml(d.hora)})` : ""}
-              </button>
-              <button type="button" class="stop-chip-del" data-idx="${idx}" title="Quitar">×</button>
-            </span>
-          `;
-        })
-        .join("");
+      const optionsHtml = construirOpcionesClientes(clientes);
 
       activeRow.innerHTML = `
         <td><input type="date" id="draft-fecha" value="${escapeHtml(borrador.fecha || getTodayLocal())}" /></td>
@@ -1649,7 +1662,7 @@
               <input type="text" id="in-destino-extra" placeholder="O escribir uno nuevo..." />
               <button type="button" class="btn-mini" id="btn-add-destino" title="Agregar destino">+</button>
             </div>
-            <div class="stop-chips">${chipsHtml}</div>
+            <div class="stop-chips"></div>
           </div>
         </td>
         <td><input type="text" id="draft-odo-fin" value="${escapeHtml(borrador.odoFinal ?? "")}" placeholder="Final" inputmode="decimal" /></td>
@@ -1660,6 +1673,8 @@
         </td>
       `;
       tbody.appendChild(activeRow);
+
+      renderChipsBorrador(borrador.destinos || [], clientes);
 
       document.getElementById("draft-fecha").addEventListener("change", e => guardarBorrador({ fecha: e.target.value }));
       document.getElementById("draft-odo-ini").addEventListener("input", e => {
@@ -1673,29 +1688,19 @@
       document.getElementById("btn-add-destino").addEventListener("click", agregarDestinoAlBorrador);
       document.getElementById("btn-cerrar-jornada").addEventListener("click", cerrarJornada);
 
-      activeRow.querySelectorAll(".stop-chip-nav").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const destino = (getBorrador().destinos || [])[Number(btn.dataset.idx)];
-          if (!destino) return;
-          abrirNavegacionDestino(destino.nombre, resolverCoordenadasDestino(destino, getClientes()));
-        });
-      });
-
-      activeRow.querySelectorAll(".stop-chip-del").forEach(btn => {
-        btn.addEventListener("click", e => {
-          e.stopPropagation();
-          quitarDestinoBorrador(Number(btn.dataset.idx));
-        });
-      });
-
       actualizarPreviewKm();
     }
 
     function renderCombustible() {
       const tbody = document.getElementById("combustible-body");
       const combustible = getCombustible();
-      const metricas = calcularMetricasCombustible(combustible);
       const mesActual = getCurrentMonthPrefix();
+
+      const visibles = combustible
+        .filter(c => typeof c.fecha === "string" && c.fecha.startsWith(mesActual))
+        .sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+      const metricas = calcularMetricasCombustible(visibles);
 
       document.getElementById("sum-km").textContent = metricas.totalKm > 0
         ? `${metricas.totalKm.toLocaleString("es-CR", { maximumFractionDigits: 1 })} km`
@@ -1709,10 +1714,6 @@
       document.getElementById("sum-costokm").textContent = metricas.costoKmPromedio !== null
         ? `${formatColones(metricas.costoKmPromedio, 1)}/km`
         : "—";
-
-      const visibles = combustible
-        .filter(c => typeof c.fecha === "string" && c.fecha.startsWith(mesActual))
-        .sort((a, b) => a.fecha.localeCompare(b.fecha));
 
       tbody.innerHTML = "";
 
@@ -1820,8 +1821,6 @@
         btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
       });
       document.getElementById("btn-guardar-config").addEventListener("click", guardarConfiguracion);
-      document.getElementById("btn-elegir-mapa").addEventListener("click", () => abrirModalMapa({ clienteIndex: null }));
-      document.getElementById("btn-agregar-cliente").addEventListener("click", guardarClienteCatalogo);
       document.getElementById("btn-mapa-buscar").addEventListener("click", buscarLugarEnMapa);
       document.getElementById("mapa-buscar-input").addEventListener("keydown", e => {
         if (e.key === "Enter") { e.preventDefault(); buscarLugarEnMapa(); }
@@ -1835,7 +1834,6 @@
       document.getElementById("btn-cerrar-modal").addEventListener("click", () => document.getElementById("modal-detalle").close());
       document.getElementById("btn-cerrar-nav").addEventListener("click", () => document.getElementById("modal-navegar").close());
 
-      actualizarTextoUbicacionDraft();
       renderActiveView();
     });
   </script>
