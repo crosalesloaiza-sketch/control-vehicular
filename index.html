@@ -1,1841 +1,1120 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Control de Reparto — Jornadas y Combustible</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <style>
-    :root {
-      --bg: #f4f6f8;
-      --card: #ffffff;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #e5e7eb;
-      --primary: #111827;
-      --add: #16a34a;
-      --add-hover: #15803d;
-      --del: #dc2626;
-      --del-hover: #b91c1c;
-      --accent: #4f46e5;
-      --accent-soft: #eef2ff;
-      --row-alt: #f9fafb;
-      --active-row: #eef2ff;
-      --calc-bg: #f1f5f9;
-    }
-
-    * {
-      box-sizing: border-box;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-
-    body {
-      margin: 0;
-      padding: 16px;
-      background: var(--bg);
-      color: var(--text);
-    }
-
-    .container {
-      max-width: 1240px;
-      margin: 0 auto;
-      background: var(--card);
-      border-radius: 12px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
-      padding: 16px;
-    }
-
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .header-left {
-      display: flex;
-      align-items: baseline;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: 1.25rem;
-      color: var(--primary);
-    }
-
-    .meta {
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    .nav-tabs {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .btn-tab {
-      border: 1px solid #cbd5e1;
-      background: #ffffff;
-      color: var(--primary);
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .btn-tab:hover,
-    .btn-tab.active {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: #3730a3;
-    }
-
-    .tab-view {
-      display: none;
-    }
-
-    .tab-view.active {
-      display: block;
-    }
-
-    .section-card {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 14px;
-    }
-
-    .panel-title {
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--primary);
-      margin: 0 0 10px;
-    }
-
-    .fuel-summary {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .summary-card {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 10px 12px;
-    }
-
-    .summary-label {
-      font-size: 0.76rem;
-      color: var(--muted);
-      font-weight: 600;
-      margin-bottom: 2px;
-    }
-
-    .summary-value {
-      font-size: 1.08rem;
-      font-weight: 700;
-      color: var(--primary);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .config-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: end;
-      gap: 10px;
-    }
-
-    .config-field {
-      flex: 1;
-      min-width: 210px;
-      max-width: 300px;
-    }
-
-    .config-field label {
-      display: block;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    .nav-links-cell {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .client-draft-map {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .client-draft-coords {
-      font-size: 0.8rem;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .btn-link-map {
-      text-decoration: none;
-      border: 1px solid #cbd5e1;
-      background: #f8fafc;
-      color: #1e293b;
-      border-radius: 6px;
-      padding: 6px 9px;
-      font-size: 0.78rem;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
-      white-space: nowrap;
-    }
-
-    .btn-link-map:hover {
-      background: var(--accent-soft);
-      border-color: var(--accent);
-      color: #3730a3;
-    }
-
-    .backup-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: #ffffff;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-size: 0.86rem;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      height: 38px;
-    }
-
-    .btn-secondary {
-      background: #ffffff;
-      color: var(--primary);
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      height: 38px;
-    }
-
-    .btn-secondary:hover {
-      background: #f1f5f9;
-    }
-
-    .grid-wrapper {
-      overflow-x: auto;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 1090px;
-      table-layout: fixed;
-    }
-
-    table.fuel-table {
-      min-width: 780px;
-    }
-
-    table.clients-table {
-      min-width: 720px;
-    }
-
-    table.jornadas-table thead th:nth-child(1) { width: 142px; }
-    table.jornadas-table thead th:nth-child(2) { width: 112px; }
-    table.jornadas-table thead th:nth-child(3) { width: 330px; }
-    table.jornadas-table thead th:nth-child(4) { width: 112px; }
-    table.jornadas-table thead th:nth-child(5) { width: 88px; }
-    table.jornadas-table thead th:nth-child(6) { width: 118px; }
-    table.jornadas-table thead th:nth-child(7) { width: 100px; }
-
-    table.fuel-table thead th:nth-child(1) { width: 145px; }
-    table.fuel-table thead th:nth-child(2) { width: 170px; }
-    table.fuel-table thead th:nth-child(3) { width: 135px; }
-    table.fuel-table thead th:nth-child(4) { width: 140px; }
-    table.fuel-table thead th:nth-child(5) { width: 115px; }
-    table.fuel-table thead th:nth-child(6) { width: 90px; }
-
-    table.clients-table thead th:nth-child(1) { width: 290px; }
-    table.clients-table thead th:nth-child(2) { width: 185px; }
-    table.clients-table thead th:nth-child(3) { width: 215px; }
-    table.clients-table thead th:nth-child(4) { width: 90px; }
-
-    thead th {
-      background: var(--primary);
-      color: #ffffff;
-      font-size: 0.82rem;
-      font-weight: 600;
-      text-align: left;
-      padding: 10px 8px;
-      white-space: nowrap;
-    }
-
-    thead th.num,
-    tbody td.num {
-      text-align: right;
-    }
-
-    thead th.actions,
-    tbody td.actions {
-      text-align: center;
-    }
-
-    tbody tr:nth-child(even):not(.active-row) {
-      background: var(--row-alt);
-    }
-
-    tbody td {
-      padding: 8px;
-      border-top: 1px solid var(--border);
-      font-size: 0.88rem;
-      vertical-align: middle;
-      overflow-wrap: anywhere;
-    }
-
-    tr.jornada-row {
-      cursor: pointer;
-    }
-
-    tr.jornada-row:hover {
-      background: #f3f4f6;
-    }
-
-    td.calc-cell {
-      background: var(--calc-bg);
-      color: #0f172a;
-      font-weight: 700;
-      font-variant-numeric: tabular-nums;
-    }
-
-    td.calc-cell.warn {
-      background: #fef2f2;
-      color: #991b1b;
-    }
-
-    .stops-summary {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
-
-    .badge {
-      background: #e2e8f0;
-      color: #1e293b;
-      border-radius: 999px;
-      padding: 2px 8px;
-      font-size: 0.76rem;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-
-    .stops-preview {
-      color: var(--muted);
-      font-size: 0.83rem;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 225px;
-    }
-
-    tr.active-row {
-      background: var(--active-row);
-    }
-
-    tr.active-row td {
-      border-top: 2px solid #c7d2fe;
-      vertical-align: top;
-      padding: 10px 8px;
-    }
-
-    .stop-builder {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .stop-controls {
-      display: flex;
-      gap: 6px;
-      align-items: center;
-    }
-
-    .stop-controls select,
-    .stop-controls input {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .stop-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-    }
-
-    .stop-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: #ffffff;
-      border: 1px solid #a5b4fc;
-      color: #1e1b4b;
-      border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 0.8rem;
-      font-weight: 500;
-    }
-
-    .stop-chip-nav {
-      border: none;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      font-weight: 600;
-      padding: 0;
-      cursor: pointer;
-      text-align: left;
-    }
-
-    .stop-chip-nav.has-loc {
-      color: #3730a3;
-      text-decoration: underline;
-      text-underline-offset: 2px;
-    }
-
-    .stop-chip-nav.no-loc {
-      color: var(--muted);
-      cursor: default;
-    }
-
-    .stop-chip-del {
-      border: none;
-      background: transparent;
-      color: var(--del);
-      font-weight: 700;
-      cursor: pointer;
-      padding: 0 2px;
-      font-size: 0.95rem;
-      line-height: 1;
-    }
-
-    .stop-chip-del:hover {
-      color: var(--del-hover);
-    }
-
-    input[type="date"],
-    input[type="text"],
-    select {
-      width: 100%;
-      height: 38px;
-      padding: 0 8px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-size: 16px;
-      background: #ffffff;
-      color: var(--text);
-    }
-
-    input[type="date"] {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 0;
-      max-width: 100%;
-      line-height: normal;
-      text-align: center;
-      -webkit-appearance: none;
-      appearance: none;
-    }
-
-    input[type="date"]::-webkit-date-and-time-value {
-      width: 100%;
-      text-align: center;
-      margin: 0;
-      padding: 0;
-    }
-
-    input:focus,
-    select:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.15);
-    }
-
-    .btn-mini {
-      height: 38px;
-      padding: 0 11px;
-      border: none;
-      border-radius: 6px;
-      background: var(--accent);
-      color: #ffffff;
-      font-weight: 700;
-      font-size: 1rem;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .btn-close-jornada {
-      background: var(--add);
-      color: #ffffff;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 10px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      width: 100%;
-    }
-
-    .btn-close-jornada:hover {
-      background: var(--add-hover);
-    }
-
-    .btn-add-circle {
-      background: var(--add);
-      color: #ffffff;
-      border: none;
-      border-radius: 999px;
-      width: 34px;
-      height: 34px;
-      font-size: 1.25rem;
-      line-height: 1;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .btn-add-circle:hover {
-      background: var(--add-hover);
-    }
-
-    .btn-del {
-      background: var(--del);
-      color: #ffffff;
-      border: none;
-      border-radius: 999px;
-      width: 28px;
-      height: 28px;
-      font-size: 1.05rem;
-      line-height: 1;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-
-    .btn-del:hover {
-      background: var(--del-hover);
-    }
-
-    .msg {
-      margin-top: 10px;
-      font-size: 0.85rem;
-      min-height: 1.2em;
-      color: var(--del);
-    }
-
-    .msg.ok {
-      color: var(--add-hover);
-    }
-
-    .empty-note {
-      text-align: center;
-      color: var(--muted);
-      font-style: italic;
-      padding: 14px 8px;
-    }
-
-    dialog {
-      border: none;
-      border-radius: 12px;
-      padding: 0;
-      max-width: 560px;
-      max-height: 85vh;
-      overflow-y: auto;
-      width: calc(100% - 24px);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
-    }
-
-    dialog::backdrop {
-      background: rgba(15, 23, 42, 0.45);
-    }
-
-    .modal-body {
-      padding: 16px;
-    }
-
-    .modal-body h2 {
-      margin: 0 0 6px;
-      font-size: 1.05rem;
-    }
-
-    .modal-meta {
-      font-size: 0.83rem;
-      color: var(--muted);
-      margin-bottom: 12px;
-    }
-
-    .modal-stops {
-      margin: 0 0 14px;
-      padding-left: 20px;
-      font-size: 0.9rem;
-    }
-
-    .modal-stops li {
-      margin-bottom: 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .map-search-row {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-
-    #mapa-selector {
-      height: 310px;
-      width: 100%;
-      border-radius: 10px;
-      border: 1px solid #cbd5e1;
-      margin-bottom: 10px;
-    }
-
-    .modal-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .nav-choice-actions {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-
-    .nav-choice-actions a {
-      flex: 1;
-      padding: 12px;
-      font-size: 0.92rem;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>Control de Jornadas</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+body{margin:0;padding:14px;background:#111;color:#fff;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:14px}
+h1{font-size:21px;margin:4px 0}
+h2{font-size:16px;margin:0}
+button{border:0;border-radius:9px;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer;background:#38383a;color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+.primario{background:#0a84ff}
+.secundario{background:#243c55;color:#69b5ff}
+.plano{background:#303034;color:#69b5ff}
+.peligro{background:#542b2b;color:#ff8585}
+.icono{width:34px;height:34px;padding:0;border-radius:50%;font-size:17px;display:inline-flex;align-items:center;justify-content:center}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+header .acciones{display:flex;gap:6px}
+header .acciones button{padding:8px 10px;font-size:11px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px}
+.tabs button{padding:12px 3px;font-size:11px;white-space:nowrap;background:#38383a}
+.tabs button.activa{background:#0a84ff}
+.panel{background:#1c1c1e;border-radius:14px;padding:12px;margin-bottom:14px}
+.panel-cabecera{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.nota{color:#999;font-size:12px;margin:0 0 12px}
+.tabla{width:100%;overflow-x:auto}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{background:#303034;color:#bbb;font-size:11px;padding:9px 3px}
+td{border-bottom:1px solid #38383a;padding:5px 3px;text-align:center;vertical-align:middle}
+.campo{width:100%;min-width:0;padding:9px 3px;border:1px solid #48484a;border-radius:7px;background:#29292c;color:#fff;font-size:12px;text-align:center}
+.campo:focus{outline:none;border-color:#0a84ff}
+.campo.invalido{border-color:#ff453a;background:#482323}
+.campo.retroceso{border-color:#ff453a;background:#482323}
+.campo.advertencia{border-color:#ff9f0a;background:#4a3a1c}
+.campo-texto{text-align:left;padding-left:8px;font-size:13px}
+input[type=date]{color-scheme:dark}
+.fila-acciones{display:flex;gap:8px;margin-top:12px}
+.fila-acciones>*{flex:1}
+.resumen{display:flex;justify-content:space-between;gap:8px;background:#29292c;border-radius:9px;padding:12px;margin-top:12px;font-size:12px}
+.resumen strong{color:#30d158}
+.modal-fondo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:1000;align-items:center;justify-content:center;padding:12px}
+.modal-fondo.abierto{display:flex}
+.modal{width:100%;max-width:460px;max-height:90dvh;overflow-y:auto;background:#222224;border:1px solid #444;border-radius:16px;padding:16px}
+.modal-cabecera{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.modal-pie{display:flex;gap:8px;margin-top:16px}
+.modal-pie button{flex:1}
+.modal p{color:#ccc;line-height:1.5;margin:0 0 8px}
+.etiqueta{display:block;color:#aaa;font-size:12px;margin:12px 0 6px}
+.entrada,.selector{width:100%;padding:11px;background:#303034;border:1px solid #505055;border-radius:9px;color:#fff;font-size:14px;margin-bottom:8px}
+.lista{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.item{display:flex;align-items:center;gap:6px;background:#303034;border-radius:9px;padding:8px}
+.item .nombre{flex:1;min-width:0;overflow-wrap:anywhere}
+.item button{padding:6px 9px}
+.ubicacion{white-space:pre-line;background:#303034;color:#aaa;padding:10px;border-radius:8px;font-size:12px;line-height:1.5}
+#mapa{height:300px;border-radius:10px;margin-top:10px}
+.resultado{display:block;width:100%;text-align:left;background:#38383a;padding:9px;font-size:12px;font-weight:400;margin-top:6px}
+.opcion{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:14px;margin-top:8px;background:#303034;border:1px solid #48484a;font-size:14px}
+.opcion small{display:block;color:#aaa;font-size:11px;font-weight:400}
+.vacio{text-align:center;color:#888;padding:18px;font-size:13px}
+.aviso{position:fixed;left:12px;right:12px;bottom:16px;padding:12px;border-radius:9px;background:#193c27;color:#70e69a;font-size:13px;display:none;z-index:2000}
+.aviso.error{background:#492525;color:#ffaaaa}
+</style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <div class="header-left">
-        <h1 id="titulo-seccion">Control de Reparto</h1>
-        <div class="meta" id="contador">Mes actual: 0 jornadas</div>
-      </div>
-      <nav class="nav-tabs" role="tablist" aria-label="Secciones principales">
-        <button type="button" class="btn-tab active" data-tab="jornadas" role="tab" aria-selected="true">Jornadas</button>
-        <button type="button" class="btn-tab" data-tab="combustible" role="tab" aria-selected="false">Combustible</button>
-        <button type="button" class="btn-tab" data-tab="clientes" role="tab" aria-selected="false">Clientes</button>
-        <button type="button" class="btn-tab" data-tab="config" role="tab" aria-selected="false">Configuración</button>
-        <button type="button" class="btn-tab" data-tab="respaldo" role="tab" aria-selected="false">Respaldo</button>
-      </nav>
-    </header>
 
-    <section class="tab-view active" id="view-jornadas" role="tabpanel">
-      <div class="grid-wrapper">
-        <table class="jornadas-table">
-          <thead>
-            <tr>
-              <th>Fecha</th>
-              <th class="num">Odo. inicial</th>
-              <th>Destinos (en orden de visita)</th>
-              <th class="num">Odo. final</th>
-              <th class="num">Km</th>
-              <th class="num">Costo</th>
-              <th class="actions">Acción</th>
-            </tr>
-          </thead>
-          <tbody id="jornadas-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="tab-view" id="view-combustible" role="tabpanel">
-      <div class="fuel-summary" aria-label="Resumen mensual de combustible">
-        <div class="summary-card">
-          <div class="summary-label">Km recorridos (mes)</div>
-          <div class="summary-value" id="sum-km">—</div>
-        </div>
-        <div class="summary-card">
-          <div class="summary-label">Litros del mes</div>
-          <div class="summary-value" id="sum-litros">—</div>
-        </div>
-        <div class="summary-card">
-          <div class="summary-label">Rendimiento (mes)</div>
-          <div class="summary-value" id="sum-kml">—</div>
-        </div>
-        <div class="summary-card">
-          <div class="summary-label">Costo por km (mes)</div>
-          <div class="summary-value" id="sum-costokm">—</div>
-        </div>
-      </div>
-
-      <div class="grid-wrapper">
-        <table class="fuel-table">
-          <thead>
-            <tr>
-              <th>Fecha</th>
-              <th>Factura</th>
-              <th class="num">Odómetro</th>
-              <th class="num">Monto</th>
-              <th class="num">Litros</th>
-              <th class="actions">Acción</th>
-            </tr>
-          </thead>
-          <tbody id="combustible-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="tab-view" id="view-clientes" role="tabpanel">
-      <div class="grid-wrapper">
-        <table class="clients-table">
-          <thead>
-            <tr>
-              <th>Cliente</th>
-              <th>Ubicación</th>
-              <th>Navegación</th>
-              <th class="actions">Acción</th>
-            </tr>
-          </thead>
-          <tbody id="clientes-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="tab-view" id="view-config" role="tabpanel">
-      <div class="section-card">
-        <h2 class="panel-title">Configuración de costos</h2>
-        <div class="config-row">
-          <div class="config-field">
-            <label for="cfg-costo-km">Costo por kilómetro (₡)</label>
-            <input type="text" id="cfg-costo-km" inputmode="decimal" placeholder="0" />
-          </div>
-          <div class="config-field">
-            <label for="cfg-precio-litro">Valor por litro de combustible (₡)</label>
-            <input type="text" id="cfg-precio-litro" inputmode="decimal" placeholder="0" />
-          </div>
-          <button type="button" class="btn-primary" id="btn-guardar-config">Guardar configuración</button>
-        </div>
-        <div class="meta" id="cfg-resumen" style="margin-top:8px;">Tarifa: ₡0 / km · Combustible: ₡0 / L</div>
-      </div>
-    </section>
-
-    <section class="tab-view" id="view-respaldo" role="tabpanel">
-      <div class="section-card">
-        <h2 class="panel-title">Respaldo JSON (jornadas, combustible, borrador, configuración y clientes)</h2>
-        <div class="backup-row">
-          <span class="meta" id="resumen-storage">Almacenamiento local activo</span>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn-secondary" id="btn-exportar">Exportar JSON</button>
-            <button type="button" class="btn-secondary" id="btn-importar">Importar JSON</button>
-            <input type="file" id="input-importar" accept="application/json,.json" hidden />
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <div class="msg" id="mensaje"></div>
+<header>
+  <h1>Control de Jornadas</h1>
+  <div class="acciones">
+    <button class="plano" id="btnExportar">↓ Exportar</button>
+    <button class="secundario" id="btnImportar">↑ Importar</button>
   </div>
+  <input type="file" id="archivoRespaldo" accept=".json,application/json" hidden>
+</header>
 
-  <dialog id="modal-detalle">
-    <div class="modal-body">
-      <h2 id="modal-titulo">Detalle de jornada</h2>
-      <div class="modal-meta" id="modal-meta"></div>
-      <ol class="modal-stops" id="modal-stops"></ol>
-      <div style="text-align:right;">
-        <button type="button" class="btn-primary" id="btn-cerrar-modal">Cerrar</button>
-      </div>
+<nav class="tabs">
+  <button data-vista="jornadas" class="activa">📋 Jornadas</button>
+  <button data-vista="catalogo">📍 Catálogo</button>
+  <button data-vista="combustible">⛽ Combustible</button>
+</nav>
+
+<!-- JORNADAS -->
+<section id="vista-jornadas" class="panel">
+  <div class="panel-cabecera"><h2>Registro de jornadas</h2></div>
+  <p class="nota">Toca Destinos para administrar la lista de cada jornada.</p>
+  <div class="tabla">
+    <table>
+      <colgroup><col style="width:24%"><col style="width:18%"><col style="width:26%"><col style="width:18%"><col style="width:14%"></colgroup>
+      <thead><tr><th>Fecha</th><th>Odo. inicial</th><th>Destinos</th><th>Odo. final</th><th></th></tr></thead>
+      <tbody id="tbodyJornadas"></tbody>
+    </table>
+  </div>
+  <div class="fila-acciones"><button class="primario" id="btnNuevaJornada">+ Nueva jornada</button></div>
+  <div class="resumen">
+    <span>Jornadas: <strong id="resJornadas">0</strong></span>
+    <span>Distancia válida: <strong id="resDistancia">0 km</strong></span>
+    <span>Avisos: <strong id="resAvisos">0</strong></span>
+  </div>
+</section>
+
+<!-- CATÁLOGO -->
+<section id="vista-catalogo" class="panel" hidden>
+  <div class="panel-cabecera"><h2>Catálogo de destinos</h2></div>
+  <p class="nota">Edita el nombre directamente. Pulsa 📍 para elegir la ubicación o iniciar la navegación.</p>
+  <div class="tabla">
+    <table>
+      <colgroup><col style="width:55%"><col style="width:20%"><col style="width:25%"></colgroup>
+      <thead><tr><th>Nombre</th><th>Mapa</th><th>Acción</th></tr></thead>
+      <tbody id="tbodyCatalogo"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- COMBUSTIBLE -->
+<section id="vista-combustible" class="panel" hidden>
+  <div class="panel-cabecera"><h2>Cargas de combustible</h2></div>
+  <p class="nota">Los cambios se guardan automáticamente.</p>
+  <div class="tabla">
+    <table>
+      <colgroup><col style="width:32%"><col style="width:26%"><col style="width:30%"><col style="width:12%"></colgroup>
+      <thead><tr><th>Fecha</th><th>Odóm.</th><th>Monto ₡</th><th></th></tr></thead>
+      <tbody id="tbodyCombustible"></tbody>
+    </table>
+  </div>
+  <div class="fila-acciones"><button class="primario" id="btnNuevaCarga">+ Nueva carga</button></div>
+</section>
+
+<!-- MODAL: DESTINOS DE JORNADA -->
+<div class="modal-fondo" id="modalDestinos">
+  <div class="modal">
+    <div class="modal-cabecera"><h2>Destinos de la jornada</h2><button class="plano icono" data-cerrar="modalDestinos">×</button></div>
+    <label class="etiqueta">Seleccionar del catálogo</label>
+    <select id="selectorDestino" class="selector"></select>
+    <button class="primario" style="width:100%" id="btnAgregarDestino">+ Agregar destino</button>
+    <div style="display:flex;justify-content:space-between;margin-top:18px"><strong>Destinos agregados</strong><span id="contadorDestinos" style="color:#aaa;font-size:12px"></span></div>
+    <div id="listaDestinos" class="lista"></div>
+    <div class="modal-pie">
+      <button class="plano" data-cerrar="modalDestinos">Cancelar</button>
+      <button class="primario" id="btnAceptarDestinos">Aceptar</button>
     </div>
-  </dialog>
+  </div>
+</div>
 
-  <dialog id="modal-navegar">
-    <div class="modal-body">
-      <h2 id="nav-titulo">Ir al cliente</h2>
-      <div class="modal-meta" id="nav-coords"></div>
-      <div class="nav-choice-actions">
-        <a class="btn-link-map" id="nav-waze" target="_blank" rel="noopener">Abrir en Waze</a>
-        <a class="btn-link-map" id="nav-gmaps" target="_blank" rel="noopener">Abrir en GMaps</a>
-      </div>
-      <div style="text-align:right;">
-        <button type="button" class="btn-secondary" id="btn-cerrar-nav">Cancelar</button>
-      </div>
+<!-- MODAL: NAVEGACIÓN -->
+<div class="modal-fondo" id="modalNavegacion">
+  <div class="modal">
+    <div class="modal-cabecera"><h2>Cómo llegar</h2><button class="plano icono" data-cerrar="modalNavegacion">×</button></div>
+    <p>Selecciona la aplicación para navegar hasta:</p>
+    <strong id="navNombre" style="display:block;margin:8px 0 6px;color:#69b5ff"></strong>
+    <button class="opcion" data-app="google">🗺️ <span>Google Maps<small>Abrir ruta en Google Maps</small></span></button>
+    <button class="opcion" data-app="waze">🚙 <span>Waze<small>Abrir ruta en Waze</small></span></button>
+    <div class="modal-pie"><button class="plano" data-cerrar="modalNavegacion">Cancelar</button></div>
+  </div>
+</div>
+
+<!-- MODAL: EDITAR DESTINO -->
+<div class="modal-fondo" id="modalEditar">
+  <div class="modal">
+    <div class="modal-cabecera"><h2>Editar destino</h2><button class="plano icono" data-cerrar="modalEditar">×</button></div>
+    <label class="etiqueta">Nombre</label>
+    <input id="entradaNombre" class="entrada" type="text" placeholder="Ej. Sucursal Heredia">
+    <label class="etiqueta">Ubicación</label>
+    <div id="ubicacionTexto" class="ubicacion"></div>
+    <button class="secundario" style="width:100%;margin-top:8px" id="btnElegirUbicacion">📍 Buscar o seleccionar en el mapa</button>
+    <div class="modal-pie">
+      <button class="plano" data-cerrar="modalEditar">Cancelar</button>
+      <button class="primario" id="btnGuardarDestino">Guardar</button>
     </div>
-  </dialog>
+  </div>
+</div>
 
-  <dialog id="modal-mapa">
-    <div class="modal-body">
-      <h2 id="mapa-titulo">Seleccionar ubicación del cliente</h2>
-      <div class="modal-meta">Busca un lugar, toca el mapa para mover el pin o usa tu ubicación actual.</div>
-      <div class="map-search-row">
-        <input type="text" id="mapa-buscar-input" placeholder="Buscar dirección, comercio o lugar..." />
-        <button type="button" class="btn-secondary" id="btn-mapa-buscar">Buscar</button>
-        <button type="button" class="btn-secondary" id="btn-mapa-gps" title="Usar ubicación actual">GPS</button>
-      </div>
-      <div id="mapa-selector"></div>
-      <div class="modal-footer">
-        <span class="meta" id="mapa-coords-texto">Lat: —, Lng: —</span>
-        <div style="display:flex;gap:8px;">
-          <button type="button" class="btn-secondary" id="btn-mapa-cancelar">Cancelar</button>
-          <button type="button" class="btn-primary" id="btn-mapa-confirmar">Usar ubicación</button>
-        </div>
-      </div>
+<!-- MODAL: MAPA -->
+<div class="modal-fondo" id="modalMapa">
+  <div class="modal">
+    <div class="modal-cabecera"><h2>Seleccionar ubicación</h2><button class="plano icono" data-cerrar="modalMapa">×</button></div>
+    <div style="display:flex;gap:6px">
+      <input id="buscarMapa" class="entrada" style="margin:0" placeholder="Ej. Ferretería, Heredia...">
+      <button class="primario" id="btnBuscar">Buscar</button>
     </div>
-  </dialog>
+    <p id="estadoMapa" style="color:#aaa;font-size:12px;margin:8px 0 0"></p>
+    <div id="resultadosMapa"></div>
+    <div id="mapa"></div>
+    <p id="ubicacionMapa" class="ubicacion" style="margin-top:10px"></p>
+    <div class="modal-pie">
+      <button class="plano" data-cerrar="modalMapa">Cancelar</button>
+      <button class="primario" id="btnUsarUbicacion">Usar ubicación</button>
+    </div>
+  </div>
+</div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script>
-    const STORAGE_KEYS = {
-      jornadas: "reparto_jornadas_v1",
-      combustible: "reparto_combustible_v1",
-      clientes: "reparto_clientes_v1",
-      borrador: "reparto_borrador_v1",
-      config: "reparto_config_v1"
-    };
+<!-- MODAL: CONFIRMACIÓN GENÉRICA -->
+<div class="modal-fondo" id="modalConfirmar">
+  <div class="modal">
+    <h2 id="confirmarTitulo" style="margin-bottom:10px"></h2>
+    <p id="confirmarTexto"></p>
+    <div class="modal-pie">
+      <button class="plano" id="btnConfirmarNo">Cancelar</button>
+      <button class="peligro" id="btnConfirmarSi"></button>
+    </div>
+  </div>
+</div>
 
-    const DEFAULT_CONFIG = { costoKm: 0, precioLitro: 0 };
+<div id="aviso" class="aviso"></div>
 
-    const TAB_TITLES = {
-      jornadas: "Control de Reparto",
-      combustible: "Control de Combustible",
-      clientes: "Clientes frecuentes",
-      config: "Configuración",
-      respaldo: "Respaldo JSON"
-    };
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+// =====================================
+// ESTADO Y CONSTANTES
+// =====================================
 
-    let activeTab = "jornadas";
-    let ubicacionPendienteNuevo = null;
-    let editandoClienteIndex = null;
+const CLAVE = "controlJornadas_v2";
+const CLAVES_V1 = {
+  jornadas: "gridJornadasHorizontal_v1",
+  catalogo: "gridCatalogoDestinos_v1",
+  cargasCombustible: "gridCargasCombustible_v1"
+};
+const CENTRO = [9.9281, -84.0907];
 
-    let mapaInstance = null;
-    let mapaMarker = null;
-    let mapaSeleccion = null;
+// datos.nombresBorrados guarda el nombre de destinos eliminados del catálogo,
+// para que el historial de jornadas siga mostrando el nombre original.
+let datos = { jornadas: [], catalogo: [], cargasCombustible: [], nombresBorrados: {} };
 
-    function crearId() {
-      return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-    }
+const filasJornada = new Map();   // id de jornada -> inputs de odómetro
+const filasCarga = new Map();     // id de carga -> input de odómetro
+const temp = {};                  // estado temporal de modales
+let vistaActual = "jornadas";
+let mapa = null;
+let marcador = null;
+let timerAviso = null;
 
-    function escapeHtml(value) {
-      return String(value ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-    }
+// =====================================
+// UTILIDADES
+// =====================================
 
-    function toIsoDate(d) {
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    }
+const $ = id => document.getElementById(id);
+const nuevoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const normalizar = s => String(s).trim().toLocaleLowerCase("es");
+const tieneCoords = d => d && d.lat != null && d.lng != null &&
+  Number.isFinite(Number(d.lat)) && Number.isFinite(Number(d.lng));
+const positivo = v => Number(v) > 0;
+const odoValido = (ini, fin) => ini !== "" && fin !== "" && Number(fin) > Number(ini);
 
-    function getTodayLocal() {
-      return toIsoDate(new Date());
-    }
+const nombreDe = id =>
+  datos.catalogo.find(d => d.id === id)?.nombre ??
+  datos.nombresBorrados[id] ??
+  "(eliminado)";
 
-    function getCurrentMonthPrefix(refDate = new Date()) {
-      return `${refDate.getFullYear()}-${String(refDate.getMonth() + 1).padStart(2, "0")}`;
-    }
+const catalogoOrdenado = () =>
+  [...datos.catalogo].sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" }));
 
-    function formatMonthLabel(monthPrefix) {
-      const [y, m] = monthPrefix.split("-");
-      const d = new Date(Number(y), Number(m) - 1, 1);
-      return d.toLocaleDateString("es-CR", { month: "long", year: "numeric" });
-    }
+const existeNombre = (nombre, idExcluir = null) =>
+  datos.catalogo.some(d => d.id !== idExcluir && normalizar(d.nombre) === normalizar(nombre));
 
-    function getHoraLocal() {
-      return new Date().toLocaleTimeString("es-CR", { hour: "2-digit", minute: "2-digit" });
-    }
+const nuevaJornada = () => ({ id: nuevoId(), fecha: "", odoInicial: "", odoFinal: "", destinos: [] });
+const nuevaCarga = () => ({ id: nuevoId(), fecha: "", odometro: "", monto: "" });
+const nuevoDestino = (nombre, lat = null, lng = null, direccion = "", id = nuevoId()) =>
+  ({ id, nombre, lat, lng, direccion });
 
-    function formatFecha(iso) {
-      if (!iso) return "";
-      const [y, m, d] = iso.split("-");
-      return `${d}/${m}/${y}`;
-    }
+function aviso(texto, error = false) {
+  const el = $("aviso");
+  el.textContent = texto;
+  el.className = "aviso" + (error ? " error" : "");
+  el.style.display = "block";
+  clearTimeout(timerAviso);
+  timerAviso = setTimeout(() => (el.style.display = "none"), 4000);
+}
 
-    function formatColones(monto, maxDec = 0) {
-      return new Intl.NumberFormat("es-CR", {
-        style: "currency",
-        currency: "CRC",
-        maximumFractionDigits: maxDec
-      }).format(Number(monto) || 0);
-    }
+const abrirModal = id => $(id).classList.add("abierto");
+const cerrarModal = id => $(id).classList.remove("abierto");
 
-    function parseDecimalInput(raw) {
-      const cleaned = String(raw ?? "").replace(",", ".").trim();
-      if (!cleaned) return NaN;
-      return parseFloat(cleaned);
-    }
+function confirmar(titulo, texto, textoBoton, accion) {
+  $("confirmarTitulo").textContent = titulo;
+  $("confirmarTexto").textContent = texto;
+  $("btnConfirmarSi").textContent = textoBoton;
+  temp.accionConfirmar = accion;
+  abrirModal("modalConfirmar");
+}
 
-    function readJson(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-      } catch {
-        return fallback;
-      }
-    }
+$("btnConfirmarSi").onclick = () => {
+  const accion = temp.accionConfirmar;
+  temp.accionConfirmar = null;
+  cerrarModal("modalConfirmar");
+  accion?.();
+};
+$("btnConfirmarNo").onclick = () => {
+  temp.accionConfirmar = null;
+  cerrarModal("modalConfirmar");
+};
 
-    function writeJson(key, value) {
-      localStorage.setItem(key, JSON.stringify(value));
-    }
+function boton(texto, etiqueta, deshabilitado, accion, clase = "plano") {
+  const b = document.createElement("button");
+  b.textContent = texto;
+  b.className = clase;
+  b.disabled = deshabilitado;
+  b.setAttribute("aria-label", etiqueta);
+  b.onclick = accion;
+  return b;
+}
 
-    function sanitizeNonNegativeNumber(val, fallback = 0) {
-      const n = Number(val);
-      return Number.isFinite(n) && n >= 0 ? n : fallback;
-    }
+// Crea un input que valida al cambiar y guarda automáticamente
+function campo({ tipo = "text", valor = "", placeholder = "", alCambiar, valida, refrescar }) {
+  const i = document.createElement("input");
+  i.type = tipo;
+  i.value = valor ?? "";
+  i.placeholder = placeholder;
+  i.className = "campo";
+  if (tipo === "number") i.inputMode = "decimal";
 
-    function getConfig() {
-      const saved = readJson(STORAGE_KEYS.config, null);
-      if (!saved || typeof saved !== "object") return { ...DEFAULT_CONFIG };
-      return {
-        costoKm: sanitizeNonNegativeNumber(saved.costoKm, 0),
-        precioLitro: sanitizeNonNegativeNumber(saved.precioLitro, 0)
-      };
-    }
+  const marcar = () => {
+    if (valida) i.classList.toggle("invalido", i.value !== "" && !valida(i.value));
+  };
+  marcar();
 
-    function syncConfigUI() {
-      const cfg = getConfig();
-      const inpKm = document.getElementById("cfg-costo-km");
-      const inpLitro = document.getElementById("cfg-precio-litro");
-      if (inpKm) inpKm.value = cfg.costoKm;
-      if (inpLitro) inpLitro.value = cfg.precioLitro;
-      const res = document.getElementById("cfg-resumen");
-      if (res) {
-        res.textContent = `Tarifa: ${formatColones(cfg.costoKm)} / km · Combustible: ${formatColones(cfg.precioLitro, 1)} / L`;
-      }
-    }
+  i.addEventListener(tipo === "date" ? "change" : "input", () => {
+    alCambiar(i.value);
+    marcar();
+    guardar();
+    refrescar?.();
+  });
+  return i;
+}
 
-    function guardarConfiguracion() {
-      const costoKm = parseDecimalInput(document.getElementById("cfg-costo-km").value);
-      const precioLitro = parseDecimalInput(document.getElementById("cfg-precio-litro").value);
-      if (!Number.isFinite(costoKm) || costoKm < 0) {
-        mostrarMensaje("Ingresa un costo por kilómetro válido (0 o mayor).");
-        return;
-      }
-      if (!Number.isFinite(precioLitro) || precioLitro < 0) {
-        mostrarMensaje("Ingresa un valor por litro válido (0 o mayor).");
-        return;
-      }
-      writeJson(STORAGE_KEYS.config, { costoKm, precioLitro });
-      syncConfigUI();
-      actualizarPreviewKm();
-      actualizarPreviewLitros();
-      actualizarResumenStorage();
-      mostrarMensaje("Configuración guardada.", true);
-    }
+// =====================================
+// PERSISTENCIA Y RESPALDO
+// =====================================
 
-    function getJornadas() {
-      return readJson(STORAGE_KEYS.jornadas, []);
-    }
+function guardar() {
+  try {
+    localStorage.setItem(CLAVE, JSON.stringify(datos));
+  } catch (e) {
+    aviso("No se pudo guardar en este dispositivo.", true);
+  }
+}
 
-    function getCombustible() {
-      return readJson(STORAGE_KEYS.combustible, []);
-    }
+// Valida y normaliza un respaldo (v1 con nombres en "clientes", o v2 con ids en "destinos")
+function normalizarRespaldo(r) {
+  if (!r || typeof r !== "object" || !Array.isArray(r.jornadas) || !Array.isArray(r.catalogo)) {
+    throw new Error("El archivo no es un respaldo válido.");
+  }
+  if (r.aplicacion && r.aplicacion !== "Control de Jornadas") {
+    throw new Error("El archivo no corresponde a Control de Jornadas.");
+  }
 
-    function ordenarCargasPorOdometro(cargas) {
-      return [...cargas].sort((a, b) =>
-        (Number(a.odometro) - Number(b.odometro)) ||
-        String(a.fecha || "").localeCompare(String(b.fecha || ""))
+  const catalogo = r.catalogo.map(d => {
+    if (typeof d === "string" && d.trim()) return nuevoDestino(d.trim());
+    if (d && typeof d.nombre === "string" && d.nombre.trim()) {
+      return nuevoDestino(
+        d.nombre.trim(),
+        tieneCoords(d) ? Number(d.lat) : null,
+        tieneCoords(d) ? Number(d.lng) : null,
+        d.direccion || "",
+        d.id || nuevoId()
       );
     }
+    throw new Error("El catálogo contiene destinos inválidos.");
+  });
 
-    function calcularMetricasCombustible(cargas) {
-      const ordenadas = ordenarCargasPorOdometro(cargas);
-      let totalLitrosTramo = 0;
-      let totalMontoTramo = 0;
+  const nombresBorrados = r.nombresBorrados && typeof r.nombresBorrados === "object"
+    ? { ...r.nombresBorrados }
+    : {};
 
-      for (let i = 1; i < ordenadas.length; i++) {
-        const prev = ordenadas[i - 1];
-        const curr = ordenadas[i];
-        const deltaKm = Number(curr.odometro) - Number(prev.odometro);
-        const litros = Number(curr.litros);
-        const monto = Number(curr.monto);
+  const idPorNombre = nombre => {
+    let d = catalogo.find(x => normalizar(x.nombre) === normalizar(nombre));
+    if (!d) {
+      d = nuevoDestino(nombre.trim());
+      catalogo.push(d);
+    }
+    return d.id;
+  };
 
-        if (deltaKm > 0) {
-          if (litros > 0) totalLitrosTramo += litros;
-          if (Number.isFinite(monto) && monto >= 0) totalMontoTramo += monto;
-        }
+  const jornadas = r.jornadas.map(j => {
+    if (!j || typeof j !== "object") throw new Error("El respaldo contiene jornadas inválidas.");
+
+    let destinos = [];
+    if (Array.isArray(j.destinos)) {
+      destinos = j.destinos.filter(id => catalogo.some(d => d.id === id) || nombresBorrados[id]);
+    } else if (Array.isArray(j.clientes)) {
+      destinos = j.clientes.filter(n => typeof n === "string" && n.trim()).map(idPorNombre);
+    }
+
+    return {
+      id: j.id || nuevoId(),
+      fecha: j.fecha || "",
+      odoInicial: String(j.odoInicial ?? ""),
+      odoFinal: String(j.odoFinal ?? ""),
+      destinos: [...new Set(destinos)]
+    };
+  });
+
+  const origenCargas = Array.isArray(r.cargasCombustible) ? r.cargasCombustible : [];
+  const cargasCombustible = origenCargas.map(c => {
+    if (!c || typeof c !== "object") throw new Error("El respaldo contiene registros de combustible inválidos.");
+    return {
+      id: c.id || nuevoId(),
+      fecha: c.fecha || "",
+      odometro: String(c.odometro ?? ""),
+      monto: String(c.monto ?? "")
+    };
+  });
+
+  return { jornadas, catalogo, cargasCombustible, nombresBorrados };
+}
+
+// Lee los datos de la versión anterior de la app, si existen
+function leerV1() {
+  const leer = clave => {
+    try { return JSON.parse(localStorage.getItem(clave)); } catch { return null; }
+  };
+  const jornadas = leer(CLAVES_V1.jornadas);
+  const catalogo = leer(CLAVES_V1.catalogo);
+  const cargas = leer(CLAVES_V1.cargasCombustible);
+  if (!jornadas && !catalogo && !cargas) return null;
+  return normalizarRespaldo({
+    jornadas: jornadas || [],
+    catalogo: catalogo || [],
+    cargasCombustible: cargas || []
+  });
+}
+
+function cargarDatos() {
+  let origen = null;
+  try { origen = JSON.parse(localStorage.getItem(CLAVE)); } catch { origen = null; }
+
+  if (!origen) {
+    try { origen = leerV1(); } catch { origen = null; }
+  }
+
+  if (origen) {
+    datos = {
+      jornadas: origen.jornadas ?? [],
+      catalogo: origen.catalogo ?? [],
+      cargasCombustible: origen.cargasCombustible ?? [],
+      nombresBorrados: origen.nombresBorrados ?? {}
+    };
+  }
+
+  if (!datos.jornadas.length) datos.jornadas.push(nuevaJornada());
+  guardar();
+}
+
+$("btnExportar").onclick = () => {
+  const respaldo = {
+    aplicacion: "Control de Jornadas",
+    version: 2,
+    fechaRespaldo: new Date().toISOString(),
+    ...datos
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(respaldo, null, 2)], { type: "application/json" }));
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = `Respaldo_Control_Jornadas_${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.append(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  aviso("Respaldo exportado.");
+};
+
+$("btnImportar").onclick = () => {
+  $("archivoRespaldo").value = "";
+  $("archivoRespaldo").click();
+};
+
+$("archivoRespaldo").onchange = async e => {
+  const archivo = e.target.files[0];
+  if (!archivo) return;
+  try {
+    const nuevo = normalizarRespaldo(JSON.parse(await archivo.text()));
+    confirmar(
+      "Importar respaldo",
+      "Los datos actuales (jornadas, catálogo y combustible) serán reemplazados por los del respaldo.",
+      "Importar",
+      () => {
+        datos = nuevo;
+        if (!datos.jornadas.length) datos.jornadas.push(nuevaJornada());
+        guardar();
+        mostrarVista("jornadas");
+        aviso("Respaldo importado correctamente.");
       }
-
-      const totalKm = ordenadas.length >= 2
-        ? Math.max(0, Number(ordenadas[ordenadas.length - 1].odometro) - Number(ordenadas[0].odometro))
-        : 0;
-
-      return {
-        totalKm,
-        totalLitrosTramo,
-        kmLPromedio: totalKm > 0 && totalLitrosTramo > 0 ? totalKm / totalLitrosTramo : null,
-        costoKmPromedio: totalKm > 0 && totalMontoTramo > 0 ? totalMontoTramo / totalKm : null
-      };
-    }
-
-    function normalizarCliente(c) {
-      if (typeof c === "string") {
-        return { nombre: c.trim(), lat: null, lng: null, etiqueta: "" };
-      }
-      return {
-        nombre: String(c?.nombre || "").trim(),
-        lat: typeof c?.lat === "number" ? c.lat : null,
-        lng: typeof c?.lng === "number" ? c.lng : null,
-        etiqueta: String(c?.etiqueta || "")
-      };
-    }
-
-    function getClientes() {
-      const raw = readJson(STORAGE_KEYS.clientes, []);
-      return raw.map(normalizarCliente).filter(c => c.nombre);
-    }
-
-    function resolverCoordenadasDestino(destino, clientes) {
-      if (typeof destino?.lat === "number" && typeof destino?.lng === "number") {
-        return { lat: destino.lat, lng: destino.lng };
-      }
-      const match = clientes.find(c => c.nombre.toLowerCase() === String(destino?.nombre || "").toLowerCase());
-      if (match && typeof match.lat === "number" && typeof match.lng === "number") {
-        return { lat: match.lat, lng: match.lng };
-      }
-      return null;
-    }
-
-    function urlWaze(lat, lng) {
-      return `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;
-    }
-
-    function urlGoogleMaps(lat, lng) {
-      return `https://maps.google.com/?q=${lat},${lng}`;
-    }
-
-    function renderNavLinks(coords) {
-      if (!coords) return "";
-      return `
-        <a class="btn-link-map" href="${urlWaze(coords.lat, coords.lng)}" target="_blank" rel="noopener">Waze</a>
-        <a class="btn-link-map" href="${urlGoogleMaps(coords.lat, coords.lng)}" target="_blank" rel="noopener">GMaps</a>
-      `;
-    }
-
-    function abrirNavegacionDestino(nombre, coords) {
-      if (!coords) {
-        mostrarMensaje(`"${nombre}" no tiene ubicación guardada en Clientes.`);
-        return;
-      }
-      document.getElementById("nav-titulo").textContent = nombre;
-      document.getElementById("nav-coords").textContent = `${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`;
-      document.getElementById("nav-waze").href = urlWaze(coords.lat, coords.lng);
-      document.getElementById("nav-gmaps").href = urlGoogleMaps(coords.lat, coords.lng);
-      document.getElementById("modal-navegar").showModal();
-    }
-
-    function getBorrador() {
-      const saved = readJson(STORAGE_KEYS.borrador, null);
-      if (saved && typeof saved === "object") return saved;
-      return {
-        fecha: getTodayLocal(),
-        odoInicial: "",
-        odoFinal: "",
-        destinos: []
-      };
-    }
-
-    function guardarBorrador(patch = {}) {
-      const next = { ...getBorrador(), ...patch };
-      writeJson(STORAGE_KEYS.borrador, next);
-      return next;
-    }
-
-    function mostrarMensaje(texto, ok = false) {
-      const el = document.getElementById("mensaje");
-      el.textContent = texto;
-      el.className = ok ? "msg ok" : "msg";
-      if (texto) {
-        setTimeout(() => {
-          if (el.textContent === texto) el.textContent = "";
-        }, 3800);
-      }
-    }
-
-    function refrescarVista(msg = "", ok = true) {
-      renderActiveView();
-      if (msg) mostrarMensaje(msg, ok);
-    }
-
-    function setActiveTab(tab) {
-      activeTab = tab;
-
-      document.querySelectorAll(".btn-tab").forEach(btn => {
-        const isSelected = btn.dataset.tab === tab;
-        btn.classList.toggle("active", isSelected);
-        btn.setAttribute("aria-selected", String(isSelected));
-      });
-
-      document.querySelectorAll(".tab-view").forEach(view => {
-        view.classList.toggle("active", view.id === `view-${tab}`);
-      });
-
-      document.getElementById("titulo-seccion").textContent = TAB_TITLES[tab] || "Control de Reparto";
-      renderActiveView();
-    }
-
-    function actualizarContador() {
-      const contador = document.getElementById("contador");
-      const mesActual = getCurrentMonthPrefix();
-      const mesLabel = formatMonthLabel(mesActual);
-
-      if (activeTab === "combustible") {
-        const cargas = getCombustible();
-        const visibles = cargas.filter(c => typeof c.fecha === "string" && c.fecha.startsWith(mesActual));
-        contador.textContent = `${mesLabel}: ${visibles.length} ${visibles.length === 1 ? "carga" : "cargas"} (histórico: ${cargas.length})`;
-      } else if (activeTab === "clientes") {
-        const clientes = getClientes();
-        contador.textContent = `${clientes.length} ${clientes.length === 1 ? "cliente" : "clientes"} guardados`;
-      } else if (activeTab === "config") {
-        const cfg = getConfig();
-        contador.textContent = `Tarifa: ${formatColones(cfg.costoKm)}/km · Litro: ${formatColones(cfg.precioLitro, 1)}`;
-      } else if (activeTab === "respaldo") {
-        contador.textContent = "LocalStorage v4";
-      } else {
-        const jornadas = getJornadas();
-        const visibles = jornadas.filter(j => typeof j.fecha === "string" && j.fecha.startsWith(mesActual));
-        contador.textContent = `${mesLabel}: ${visibles.length} ${visibles.length === 1 ? "jornada" : "jornadas"} (histórico: ${jornadas.length})`;
-      }
-    }
-
-    function actualizarResumenStorage() {
-      const el = document.getElementById("resumen-storage");
-      if (!el) return;
-      const cfg = getConfig();
-      el.textContent = `${getJornadas().length} jornadas · ${getCombustible().length} cargas · ${getClientes().length} clientes · tarifa: ${formatColones(cfg.costoKm)}/km · litro: ${formatColones(cfg.precioLitro, 1)}`;
-    }
-
-    function actualizarTextoUbicacionDraft() {
-      const el = document.getElementById("client-draft-coords");
-      if (!el) return;
-      if (!ubicacionPendienteNuevo) {
-        el.textContent = "Sin mapa";
-        return;
-      }
-      el.textContent = `${ubicacionPendienteNuevo.lat.toFixed(4)}, ${ubicacionPendienteNuevo.lng.toFixed(4)}`;
-    }
-
-    function guardarClienteCatalogo() {
-      const input = document.getElementById("nuevo-cliente-input");
-      const nombre = input.value.trim();
-      if (!nombre) {
-        mostrarMensaje("Escribe el nombre del cliente.");
-        return;
-      }
-
-      const clientes = getClientes();
-      const idx = clientes.findIndex(c => c.nombre.toLowerCase() === nombre.toLowerCase());
-      const nuevoObj = {
-        nombre,
-        lat: ubicacionPendienteNuevo?.lat ?? (idx >= 0 ? clientes[idx].lat : null),
-        lng: ubicacionPendienteNuevo?.lng ?? (idx >= 0 ? clientes[idx].lng : null),
-        etiqueta: ubicacionPendienteNuevo?.etiqueta ?? (idx >= 0 ? clientes[idx].etiqueta : "")
-      };
-
-      if (idx >= 0) clientes[idx] = nuevoObj;
-      else clientes.push(nuevoObj);
-
-      clientes.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
-      writeJson(STORAGE_KEYS.clientes, clientes);
-
-      input.value = "";
-      ubicacionPendienteNuevo = null;
-      refrescarVista("Cliente guardado con su ubicación.", true);
-    }
-
-    function eliminarClienteCatalogo(nombre) {
-      const clientes = getClientes().filter(c => c.nombre.toLowerCase() !== nombre.toLowerCase());
-      writeJson(STORAGE_KEYS.clientes, clientes);
-      refrescarVista("Cliente eliminado.", true);
-    }
-
-    function renderClientesCatalogo() {
-      const tbody = document.getElementById("clientes-body");
-      const clientes = getClientes();
-      tbody.innerHTML = "";
-
-      if (!clientes.length) {
-        tbody.innerHTML = `<tr><td colspan="4" class="empty-note">Sin clientes guardados.</td></tr>`;
-      } else {
-        clientes.forEach((cli, idx) => {
-          const tieneCoord = typeof cli.lat === "number" && typeof cli.lng === "number";
-          const locText = tieneCoord ? `${cli.lat.toFixed(4)}, ${cli.lng.toFixed(4)}` : "Sin mapa";
-
-          const tr = document.createElement("tr");
-          tr.innerHTML = `
-            <td><strong>${escapeHtml(cli.nombre)}</strong></td>
-            <td class="calc-cell">${escapeHtml(locText)}</td>
-            <td>
-              <div class="nav-links-cell">
-                <button type="button" class="btn-link-map btn-edit-map" title="Elegir o cambiar ubicación en mapa">Mapa</button>
-                ${tieneCoord ? renderNavLinks(cli) : ""}
-              </div>
-            </td>
-            <td class="actions">
-              <button type="button" class="btn-del" title="Eliminar cliente">×</button>
-            </td>
-          `;
-
-          tr.querySelector(".btn-edit-map").addEventListener("click", () => abrirModalMapa({ clienteIndex: idx }));
-          tr.querySelector(".btn-del").addEventListener("click", () => eliminarClienteCatalogo(cli.nombre));
-          tbody.appendChild(tr);
-        });
-      }
-
-      const inputRow = document.createElement("tr");
-      inputRow.className = "active-row";
-      inputRow.innerHTML = `
-        <td><input type="text" id="nuevo-cliente-input" placeholder="Nombre del cliente (ej. Ferretería Central)..." /></td>
-        <td>
-          <div class="client-draft-map">
-            <button type="button" class="btn-secondary" id="btn-elegir-mapa">Mapa</button>
-            <span class="client-draft-coords" id="client-draft-coords">Sin mapa</span>
-          </div>
-        </td>
-        <td class="meta">Se habilita al guardar con mapa</td>
-        <td class="actions">
-          <button type="button" class="btn-add-circle" id="btn-agregar-cliente" title="Guardar cliente">+</button>
-        </td>
-      `;
-      tbody.appendChild(inputRow);
-
-      document.getElementById("btn-elegir-mapa").addEventListener("click", () => abrirModalMapa({ clienteIndex: null }));
-      document.getElementById("btn-agregar-cliente").addEventListener("click", guardarClienteCatalogo);
-      actualizarTextoUbicacionDraft();
-    }
-
-    function initMapaSiNoExiste() {
-      if (mapaInstance) return;
-      mapaInstance = L.map("mapa-selector").setView([9.9333, -84.0833], 12);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: "© OpenStreetMap",
-        maxZoom: 19
-      }).addTo(mapaInstance);
-
-      mapaInstance.on("click", e => setPinMapa(e.latlng.lat, e.latlng.lng, ""));
-    }
-
-    function setPinMapa(lat, lng, etiqueta = "") {
-      mapaSeleccion = { lat, lng, etiqueta };
-      if (!mapaMarker) {
-        mapaMarker = L.marker([lat, lng], { draggable: true }).addTo(mapaInstance);
-        mapaMarker.on("dragend", () => {
-          const pos = mapaMarker.getLatLng();
-          mapaSeleccion = { lat: pos.lat, lng: pos.lng, etiqueta: mapaSeleccion?.etiqueta || "" };
-          actualizarTextoMapa();
-        });
-      } else {
-        mapaMarker.setLatLng([lat, lng]);
-      }
-      mapaInstance.setView([lat, lng], Math.max(mapaInstance.getZoom(), 15));
-      actualizarTextoMapa();
-    }
-
-    function actualizarTextoMapa() {
-      const el = document.getElementById("mapa-coords-texto");
-      if (!mapaSeleccion) {
-        el.textContent = "Lat: —, Lng: —";
-        return;
-      }
-      el.textContent = `Lat: ${mapaSeleccion.lat.toFixed(5)}, Lng: ${mapaSeleccion.lng.toFixed(5)}` +
-        (mapaSeleccion.etiqueta ? ` · ${mapaSeleccion.etiqueta}` : "");
-    }
-
-    function abrirModalMapa({ clienteIndex = null } = {}) {
-      editandoClienteIndex = clienteIndex;
-      const dialog = document.getElementById("modal-mapa");
-      const titulo = document.getElementById("mapa-titulo");
-      document.getElementById("mapa-buscar-input").value = "";
-
-      dialog.showModal();
-      initMapaSiNoExiste();
-      setTimeout(() => mapaInstance.invalidateSize(), 60);
-
-      if (clienteIndex !== null) {
-        const cli = getClientes()[clienteIndex];
-        titulo.textContent = `Ubicación — ${cli.nombre}`;
-        if (typeof cli.lat === "number" && typeof cli.lng === "number") {
-          setPinMapa(cli.lat, cli.lng, cli.etiqueta || "");
-          return;
-        }
-      } else {
-        const nombreActual = document.getElementById("nuevo-cliente-input")?.value.trim() || "";
-        titulo.textContent = nombreActual ? `Ubicación — ${nombreActual}` : "Seleccionar ubicación del cliente";
-        if (ubicacionPendienteNuevo) {
-          setPinMapa(ubicacionPendienteNuevo.lat, ubicacionPendienteNuevo.lng, ubicacionPendienteNuevo.etiqueta || "");
-          return;
-        }
-      }
-
-      mapaSeleccion = null;
-      actualizarTextoMapa();
-      usarGpsEnMapa(true);
-    }
-
-    function usarGpsEnMapa(silencioso = false) {
-      if (!navigator.geolocation) {
-        if (!silencioso) mostrarMensaje("Tu navegador no soporta GPS.");
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        pos => {
-          if (mapaInstance) setPinMapa(pos.coords.latitude, pos.coords.longitude, "Ubicación actual");
-        },
-        () => {
-          if (!silencioso) mostrarMensaje("No se pudo obtener la ubicación GPS.");
-        },
-        { enableHighAccuracy: true, timeout: 8000 }
-      );
-    }
-
-    async function buscarLugarEnMapa() {
-      const q = document.getElementById("mapa-buscar-input").value.trim();
-      if (!q) return;
-      try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
-        const data = await res.json();
-        if (!data.length) {
-          mostrarMensaje("No se encontró ese lugar en el mapa.");
-          return;
-        }
-        const item = data[0];
-        setPinMapa(parseFloat(item.lat), parseFloat(item.lon), item.display_name.split(",").slice(0, 2).join(","));
-      } catch {
-        mostrarMensaje("Error al buscar en el mapa.");
-      }
-    }
-
-    function confirmarUbicacionMapa() {
-      if (!mapaSeleccion) {
-        mostrarMensaje("Toca el mapa o usa GPS para elegir un punto.");
-        return;
-      }
-
-      if (editandoClienteIndex !== null) {
-        const clientes = getClientes();
-        if (clientes[editandoClienteIndex]) {
-          clientes[editandoClienteIndex].lat = mapaSeleccion.lat;
-          clientes[editandoClienteIndex].lng = mapaSeleccion.lng;
-          clientes[editandoClienteIndex].etiqueta = mapaSeleccion.etiqueta || "";
-          writeJson(STORAGE_KEYS.clientes, clientes);
-          renderClientesCatalogo();
-          mostrarMensaje(`Ubicación guardada para ${clientes[editandoClienteIndex].nombre}.`, true);
-        }
-      } else {
-        ubicacionPendienteNuevo = { ...mapaSeleccion };
-        actualizarTextoUbicacionDraft();
-      }
-
-      document.getElementById("modal-mapa").close();
-    }
-
-    function construirOpcionesClientes(clientes) {
-      return [
-        `<option value="">— Elegir cliente —</option>`,
-        ...clientes.map(c => {
-          const pin = (typeof c.lat === "number" && typeof c.lng === "number") ? " 📍" : "";
-          return `<option value="${escapeHtml(c.nombre)}">${escapeHtml(c.nombre)}${pin}</option>`;
-        })
-      ].join("");
-    }
-
-    function renderChipsBorrador(destinos, clientes) {
-      const cont = document.querySelector("#jornadas-body .stop-chips");
-      if (!cont) return;
-
-      cont.innerHTML = (destinos || [])
-        .map((d, idx) => {
-          const coords = resolverCoordenadasDestino(d, clientes);
-          const locClass = coords ? "has-loc" : "no-loc";
-          const locTitle = coords ? "Abrir mapa de navegación" : "Sin ubicación guardada";
-          return `
-            <span class="stop-chip">
-              <button type="button" class="stop-chip-nav ${locClass}" data-idx="${idx}" title="${locTitle}">
-                ${idx + 1}. ${escapeHtml(d.nombre)}${d.hora ? ` (${escapeHtml(d.hora)})` : ""}
-              </button>
-              <button type="button" class="stop-chip-del" data-idx="${idx}" title="Quitar">×</button>
-            </span>
-          `;
-        })
-        .join("");
-
-      cont.querySelectorAll(".stop-chip-nav").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const destino = (getBorrador().destinos || [])[Number(btn.dataset.idx)];
-          if (!destino) return;
-          abrirNavegacionDestino(destino.nombre, resolverCoordenadasDestino(destino, getClientes()));
-        });
-      });
-
-      cont.querySelectorAll(".stop-chip-del").forEach(btn => {
-        btn.addEventListener("click", e => {
-          e.stopPropagation();
-          quitarDestinoBorrador(Number(btn.dataset.idx));
-        });
-      });
-    }
-
-    function agregarDestinoAlBorrador() {
-      const select = document.getElementById("sel-cliente");
-      const custom = document.getElementById("in-destino-extra");
-      const elegido = (custom.value || select.value || "").trim();
-      if (!elegido) {
-        mostrarMensaje("Selecciona un cliente o escribe un destino nuevo.");
-        return;
-      }
-
-      const clientes = getClientes();
-      const match = clientes.find(c => c.nombre.toLowerCase() === elegido.toLowerCase());
-      let creoClienteNuevo = false;
-
-      if (custom.value.trim() && !match) {
-        clientes.push({ nombre: elegido, lat: null, lng: null, etiqueta: "" });
-        clientes.sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
-        writeJson(STORAGE_KEYS.clientes, clientes);
-        creoClienteNuevo = true;
-      }
-
-      const borrador = getBorrador();
-      borrador.destinos.push({
-        nombre: elegido,
-        hora: getHoraLocal(),
-        lat: match?.lat ?? null,
-        lng: match?.lng ?? null
-      });
-      writeJson(STORAGE_KEYS.borrador, borrador);
-
-      custom.value = "";
-      if (creoClienteNuevo && select) {
-        select.innerHTML = construirOpcionesClientes(clientes);
-      }
-      if (select) select.value = "";
-      renderChipsBorrador(borrador.destinos, clientes);
-      mostrarMensaje(`Destino agregado: ${elegido}`, true);
-    }
-
-    function quitarDestinoBorrador(index) {
-      const borrador = getBorrador();
-      borrador.destinos.splice(index, 1);
-      writeJson(STORAGE_KEYS.borrador, borrador);
-      renderChipsBorrador(borrador.destinos, getClientes());
-    }
-
-    function actualizarPreviewKm() {
-      const ini = parseDecimalInput(document.getElementById("draft-odo-ini")?.value);
-      const fin = parseDecimalInput(document.getElementById("draft-odo-fin")?.value);
-      const cellKm = document.getElementById("draft-km");
-      const cellCosto = document.getElementById("draft-costo");
-      if (!cellKm || !cellCosto) return;
-
-      if (Number.isFinite(ini) && Number.isFinite(fin)) {
-        const km = fin - ini;
-        const costo = km * getConfig().costoKm;
-        cellKm.textContent = km.toLocaleString("es-CR", { maximumFractionDigits: 1 });
-        cellKm.classList.toggle("warn", km < 0);
-        cellCosto.textContent = formatColones(costo);
-        cellCosto.classList.toggle("warn", km < 0);
-      } else {
-        cellKm.textContent = "—";
-        cellKm.classList.remove("warn");
-        cellCosto.textContent = "—";
-        cellCosto.classList.remove("warn");
-      }
-    }
-
-    function actualizarPreviewLitros() {
-      const cell = document.getElementById("fuel-litros-preview");
-      const monto = parseDecimalInput(document.getElementById("fuel-monto")?.value);
-      const precioLitro = getConfig().precioLitro;
-      if (!cell) return;
-
-      if (Number.isFinite(monto) && monto > 0 && precioLitro > 0) {
-        cell.textContent = (monto / precioLitro).toLocaleString("es-CR", { maximumFractionDigits: 3 });
-      } else {
-        cell.textContent = "—";
-      }
-    }
-
-    function cerrarJornada() {
-      const fecha = document.getElementById("draft-fecha").value;
-      const odoInicial = parseDecimalInput(document.getElementById("draft-odo-ini").value);
-      const odoFinal = parseDecimalInput(document.getElementById("draft-odo-fin").value);
-      const borrador = getBorrador();
-
-      if (!fecha) return mostrarMensaje("Selecciona una fecha para la jornada.");
-      if (!Number.isFinite(odoInicial) || odoInicial < 0) return mostrarMensaje("Ingresa un odómetro inicial válido.");
-      if (!Number.isFinite(odoFinal) || odoFinal < odoInicial) return mostrarMensaje("El odómetro final debe ser mayor o igual al inicial.");
-      if (!borrador.destinos.length) return mostrarMensaje("Agrega al menos un destino antes de cerrar la jornada.");
-
-      const km = odoFinal - odoInicial;
-      const costoKm = getConfig().costoKm;
-      const jornadas = getJornadas();
-      jornadas.push({
-        id: crearId(),
-        fecha,
-        odoInicial,
-        odoFinal,
-        km,
-        costoKm,
-        costo: km * costoKm,
-        destinos: borrador.destinos
-      });
-      writeJson(STORAGE_KEYS.jornadas, jornadas);
-
-      writeJson(STORAGE_KEYS.borrador, {
-        fecha: getTodayLocal(),
-        odoInicial: odoFinal,
-        odoFinal: "",
-        destinos: []
-      });
-
-      refrescarVista("Jornada cerrada y guardada.", true);
-    }
-
-    function eliminarJornada(id) {
-      writeJson(STORAGE_KEYS.jornadas, getJornadas().filter(j => j.id !== id));
-      refrescarVista("Jornada eliminada.", true);
-    }
-
-    function agregarCombustible() {
-      const fecha = document.getElementById("fuel-fecha").value;
-      const factura = document.getElementById("fuel-factura").value.trim();
-      const odometro = parseDecimalInput(document.getElementById("fuel-odometro").value);
-      const monto = parseDecimalInput(document.getElementById("fuel-monto").value);
-      const precioLitro = getConfig().precioLitro;
-
-      if (!fecha) return mostrarMensaje("Selecciona una fecha para la carga.");
-      if (!factura) return mostrarMensaje("Ingresa el número de factura.");
-      if (!Number.isFinite(odometro) || odometro < 0) return mostrarMensaje("Ingresa un odómetro válido.");
-      if (!Number.isFinite(monto) || monto <= 0) return mostrarMensaje("Ingresa un monto válido.");
-      if (!Number.isFinite(precioLitro) || precioLitro <= 0) {
-        return mostrarMensaje("Configura primero el valor por litro de combustible en Configuración.");
-      }
-
-      const cargas = getCombustible();
-      cargas.push({
-        id: crearId(),
-        fecha,
-        factura,
-        odometro,
-        monto,
-        precioLitro,
-        litros: monto / precioLitro
-      });
-      writeJson(STORAGE_KEYS.combustible, cargas);
-      refrescarVista("Carga de combustible registrada.", true);
-    }
-
-    function eliminarCombustible(id) {
-      writeJson(STORAGE_KEYS.combustible, getCombustible().filter(c => c.id !== id));
-      refrescarVista("Carga eliminada.", true);
-    }
-
-    function abrirDetalleJornada(item) {
-      const clientes = getClientes();
-      const km = Number(item.km) || (Number(item.odoFinal) - Number(item.odoInicial)) || 0;
-      const costo = typeof item.costo === "number" ? item.costo : km * getConfig().costoKm;
-
-      document.getElementById("modal-titulo").textContent = `Jornada ${formatFecha(item.fecha)}`;
-      document.getElementById("modal-meta").textContent =
-        `Odómetro: ${item.odoInicial} → ${item.odoFinal} km (${km} km) · Costo: ${formatColones(costo)} · ${item.destinos.length} destinos`;
-
-      const ol = document.getElementById("modal-stops");
-      ol.innerHTML = "";
-      item.destinos.forEach(d => {
-        const coords = resolverCoordenadasDestino(d, clientes);
-        const li = document.createElement("li");
-        const left = document.createElement("span");
-        left.textContent = `${d.nombre}${d.hora ? ` (${d.hora})` : ""}`;
-        li.appendChild(left);
-
-        if (coords) {
-          const links = document.createElement("span");
-          links.style.display = "inline-flex";
-          links.style.gap = "5px";
-          links.innerHTML = renderNavLinks(coords);
-          li.appendChild(links);
-        }
-        ol.appendChild(li);
-      });
-      document.getElementById("modal-detalle").showModal();
-    }
-
-    function renderJornadas() {
-      const tbody = document.getElementById("jornadas-body");
-      const jornadas = getJornadas();
-      const clientes = getClientes();
-      const borrador = getBorrador();
-      const cfg = getConfig();
-      const mesActual = getCurrentMonthPrefix();
-
-      const visibles = jornadas
-        .filter(j => typeof j.fecha === "string" && j.fecha.startsWith(mesActual))
-        .sort((a, b) => a.fecha.localeCompare(b.fecha));
-
-      tbody.innerHTML = "";
-
-      if (!visibles.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="empty-note">Sin jornadas cerradas en este mes.</td></tr>`;
-      } else {
-        visibles.forEach(item => {
-          const km = Number(item.km) || (Number(item.odoFinal) - Number(item.odoInicial)) || 0;
-          const costo = typeof item.costo === "number" ? item.costo : km * cfg.costoKm;
-          const dests = Array.isArray(item.destinos) ? item.destinos : [];
-          const preview = dests.map(d => d.nombre).join(" → ");
-
-          const tr = document.createElement("tr");
-          tr.className = "jornada-row";
-          tr.innerHTML = `
-            <td>${escapeHtml(formatFecha(item.fecha))}</td>
-            <td class="num">${Number(item.odoInicial).toLocaleString("es-CR")}</td>
-            <td>
-              <div class="stops-summary">
-                <span class="badge">${dests.length} ${dests.length === 1 ? "destino" : "destinos"}</span>
-                <span class="stops-preview" title="${escapeHtml(preview)}">${escapeHtml(preview)}</span>
-              </div>
-            </td>
-            <td class="num">${Number(item.odoFinal).toLocaleString("es-CR")}</td>
-            <td class="num calc-cell">${km.toLocaleString("es-CR", { maximumFractionDigits: 1 })}</td>
-            <td class="num calc-cell">${formatColones(costo)}</td>
-            <td class="actions">
-              <button type="button" class="btn-del" title="Eliminar jornada">×</button>
-            </td>
-          `;
-          tr.addEventListener("click", () => abrirDetalleJornada(item));
-          tr.querySelector(".btn-del").addEventListener("click", e => {
-            e.stopPropagation();
-            eliminarJornada(item.id);
-          });
-          tbody.appendChild(tr);
-        });
-      }
-
-      const activeRow = document.createElement("tr");
-      activeRow.className = "active-row";
-      const optionsHtml = construirOpcionesClientes(clientes);
-
-      activeRow.innerHTML = `
-        <td><input type="date" id="draft-fecha" value="${escapeHtml(borrador.fecha || getTodayLocal())}" /></td>
-        <td><input type="text" id="draft-odo-ini" value="${escapeHtml(borrador.odoInicial ?? "")}" placeholder="Inicial" inputmode="decimal" /></td>
-        <td>
-          <div class="stop-builder">
-            <div class="stop-controls">
-              <select id="sel-cliente">${optionsHtml}</select>
-              <input type="text" id="in-destino-extra" placeholder="O escribir uno nuevo..." />
-              <button type="button" class="btn-mini" id="btn-add-destino" title="Agregar destino">+</button>
-            </div>
-            <div class="stop-chips"></div>
-          </div>
-        </td>
-        <td><input type="text" id="draft-odo-fin" value="${escapeHtml(borrador.odoFinal ?? "")}" placeholder="Final" inputmode="decimal" /></td>
-        <td class="num calc-cell" id="draft-km">—</td>
-        <td class="num calc-cell" id="draft-costo">—</td>
-        <td class="actions">
-          <button type="button" class="btn-close-jornada" id="btn-cerrar-jornada">Cerrar jornada</button>
-        </td>
-      `;
-      tbody.appendChild(activeRow);
-
-      renderChipsBorrador(borrador.destinos || [], clientes);
-
-      document.getElementById("draft-fecha").addEventListener("change", e => guardarBorrador({ fecha: e.target.value }));
-      document.getElementById("draft-odo-ini").addEventListener("input", e => {
-        guardarBorrador({ odoInicial: e.target.value });
-        actualizarPreviewKm();
-      });
-      document.getElementById("draft-odo-fin").addEventListener("input", e => {
-        guardarBorrador({ odoFinal: e.target.value });
-        actualizarPreviewKm();
-      });
-      document.getElementById("btn-add-destino").addEventListener("click", agregarDestinoAlBorrador);
-      document.getElementById("btn-cerrar-jornada").addEventListener("click", cerrarJornada);
-
-      actualizarPreviewKm();
-    }
-
-    function renderCombustible() {
-      const tbody = document.getElementById("combustible-body");
-      const combustible = getCombustible();
-      const mesActual = getCurrentMonthPrefix();
-
-      const visibles = combustible
-        .filter(c => typeof c.fecha === "string" && c.fecha.startsWith(mesActual))
-        .sort((a, b) => a.fecha.localeCompare(b.fecha));
-
-      const metricas = calcularMetricasCombustible(visibles);
-
-      document.getElementById("sum-km").textContent = metricas.totalKm > 0
-        ? `${metricas.totalKm.toLocaleString("es-CR", { maximumFractionDigits: 1 })} km`
-        : "—";
-      document.getElementById("sum-litros").textContent = metricas.totalLitrosTramo > 0
-        ? `${metricas.totalLitrosTramo.toLocaleString("es-CR", { maximumFractionDigits: 3 })} L`
-        : "—";
-      document.getElementById("sum-kml").textContent = metricas.kmLPromedio !== null
-        ? `${metricas.kmLPromedio.toLocaleString("es-CR", { maximumFractionDigits: 2 })} km/L`
-        : "—";
-      document.getElementById("sum-costokm").textContent = metricas.costoKmPromedio !== null
-        ? `${formatColones(metricas.costoKmPromedio, 1)}/km`
-        : "—";
-
-      tbody.innerHTML = "";
-
-      if (!visibles.length) {
-        tbody.innerHTML = `<tr><td colspan="6" class="empty-note">Sin cargas de combustible en este mes.</td></tr>`;
-      } else {
-        visibles.forEach(item => {
-          const tr = document.createElement("tr");
-          tr.innerHTML = `
-            <td>${escapeHtml(formatFecha(item.fecha))}</td>
-            <td>${escapeHtml(item.factura || "")}</td>
-            <td class="num">${Number(item.odometro).toLocaleString("es-CR", { maximumFractionDigits: 1 })}</td>
-            <td class="num">${formatColones(item.monto)}</td>
-            <td class="num calc-cell">${Number(item.litros).toLocaleString("es-CR", { maximumFractionDigits: 3 })}</td>
-            <td class="actions">
-              <button type="button" class="btn-del" title="Eliminar carga">×</button>
-            </td>
-          `;
-          tr.querySelector(".btn-del").addEventListener("click", () => eliminarCombustible(item.id));
-          tbody.appendChild(tr);
-        });
-      }
-
-      const inputRow = document.createElement("tr");
-      inputRow.className = "active-row";
-      inputRow.innerHTML = `
-        <td><input type="date" id="fuel-fecha" value="${getTodayLocal()}" /></td>
-        <td><input type="text" id="fuel-factura" placeholder="N° factura" /></td>
-        <td><input type="text" id="fuel-odometro" placeholder="Odómetro" inputmode="decimal" /></td>
-        <td><input type="text" id="fuel-monto" placeholder="₡ 0" inputmode="decimal" /></td>
-        <td class="num calc-cell" id="fuel-litros-preview">—</td>
-        <td class="actions">
-          <button type="button" class="btn-add-circle" id="btn-add-fuel" title="Agregar carga">+</button>
-        </td>
-      `;
-      tbody.appendChild(inputRow);
-      document.getElementById("fuel-monto").addEventListener("input", actualizarPreviewLitros);
-      document.getElementById("btn-add-fuel").addEventListener("click", agregarCombustible);
-    }
-
-    function renderActiveView() {
-      actualizarContador();
-      if (activeTab === "jornadas") renderJornadas();
-      if (activeTab === "combustible") renderCombustible();
-      if (activeTab === "clientes") renderClientesCatalogo();
-      if (activeTab === "config") syncConfigUI();
-      if (activeTab === "respaldo") actualizarResumenStorage();
-    }
-
-    function exportarJson() {
-      const payload = {
-        app: "reparto_control_jornadas",
-        version: 4,
-        exportedAt: new Date().toISOString(),
-        config: getConfig(),
-        clientes: getClientes(),
-        borrador: getBorrador(),
-        jornadas: getJornadas(),
-        combustible: getCombustible()
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `reparto-respaldo-${getTodayLocal()}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      mostrarMensaje("Respaldo JSON exportado.", true);
-    }
-
-    function importarJson(event) {
-      const file = event.target.files?.[0];
-      event.target.value = "";
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const data = JSON.parse(String(reader.result || ""));
-          if (!data || typeof data !== "object" || !Array.isArray(data.jornadas)) {
-            mostrarMensaje("Archivo JSON inválido: falta el arreglo de jornadas.");
-            return;
-          }
-          writeJson(STORAGE_KEYS.jornadas, data.jornadas);
-          if (Array.isArray(data.combustible)) writeJson(STORAGE_KEYS.combustible, data.combustible);
-          if (Array.isArray(data.clientes)) writeJson(STORAGE_KEYS.clientes, data.clientes.map(normalizarCliente));
-          if (data.config && typeof data.config === "object") {
-            writeJson(STORAGE_KEYS.config, {
-              costoKm: sanitizeNonNegativeNumber(data.config.costoKm, 0),
-              precioLitro: sanitizeNonNegativeNumber(data.config.precioLitro, 0)
-            });
-          }
-          if (data.borrador && typeof data.borrador === "object") writeJson(STORAGE_KEYS.borrador, data.borrador);
-          refrescarVista("Respaldo importado correctamente.", true);
-        } catch {
-          mostrarMensaje("No se pudo leer el JSON.");
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    document.addEventListener("DOMContentLoaded", () => {
-      document.querySelectorAll(".btn-tab").forEach(btn => {
-        btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
-      });
-      document.getElementById("btn-guardar-config").addEventListener("click", guardarConfiguracion);
-      document.getElementById("btn-mapa-buscar").addEventListener("click", buscarLugarEnMapa);
-      document.getElementById("mapa-buscar-input").addEventListener("keydown", e => {
-        if (e.key === "Enter") { e.preventDefault(); buscarLugarEnMapa(); }
-      });
-      document.getElementById("btn-mapa-gps").addEventListener("click", () => usarGpsEnMapa(false));
-      document.getElementById("btn-mapa-cancelar").addEventListener("click", () => document.getElementById("modal-mapa").close());
-      document.getElementById("btn-mapa-confirmar").addEventListener("click", confirmarUbicacionMapa);
-      document.getElementById("btn-exportar").addEventListener("click", exportarJson);
-      document.getElementById("btn-importar").addEventListener("click", () => document.getElementById("input-importar").click());
-      document.getElementById("input-importar").addEventListener("change", importarJson);
-      document.getElementById("btn-cerrar-modal").addEventListener("click", () => document.getElementById("modal-detalle").close());
-      document.getElementById("btn-cerrar-nav").addEventListener("click", () => document.getElementById("modal-navegar").close());
-
-      renderActiveView();
+    );
+  } catch (err) {
+    aviso("No se pudo importar: " + err.message, true);
+  }
+};
+
+// =====================================
+// NAVEGACIÓN ENTRE VISTAS
+// =====================================
+
+function mostrarVista(nombre) {
+  vistaActual = nombre;
+  document.querySelectorAll(".tabs button").forEach(b =>
+    b.classList.toggle("activa", b.dataset.vista === nombre));
+  ["jornadas", "catalogo", "combustible"].forEach(v => {
+    $("vista-" + v).hidden = v !== nombre;
+  });
+  if (nombre === "jornadas") renderJornadas();
+  if (nombre === "catalogo") renderCatalogo();
+  if (nombre === "combustible") renderCombustible();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.querySelectorAll(".tabs button").forEach(b => {
+  b.onclick = () => mostrarVista(b.dataset.vista);
+});
+
+// =====================================
+// JORNADAS
+// =====================================
+
+function renderJornadas() {
+  const tbody = $("tbodyJornadas");
+  tbody.innerHTML = "";
+  filasJornada.clear();
+
+  datos.jornadas.forEach(j => {
+    const tr = document.createElement("tr");
+
+    const fecha = campo({
+      tipo: "date", valor: j.fecha,
+      alCambiar: v => (j.fecha = v), refrescar: actualizarJornadas
     });
-  </script>
+    const ini = campo({
+      tipo: "number", valor: j.odoInicial, placeholder: "Inicial",
+      alCambiar: v => (j.odoInicial = v), refrescar: actualizarJornadas
+    });
+    const fin = campo({
+      tipo: "number", valor: j.odoFinal, placeholder: "Final",
+      alCambiar: v => (j.odoFinal = v), refrescar: actualizarJornadas
+    });
+
+    const btnDestinos = document.createElement("button");
+    btnDestinos.className = "secundario";
+    btnDestinos.style.width = "100%";
+    const n = j.destinos.length;
+    btnDestinos.textContent = n ? `${n} destino${n === 1 ? "" : "s"}` : "+ Agregar";
+    btnDestinos.onclick = () => abrirDestinos(j.id);
+
+    const btnEliminar = boton("🗑", "Eliminar jornada", false, () =>
+      confirmar(
+        "Eliminar jornada",
+        "¿Seguro que deseas eliminar esta jornada y su lista de destinos?",
+        "Eliminar",
+        () => {
+          datos.jornadas = datos.jornadas.filter(x => x.id !== j.id);
+          if (!datos.jornadas.length) datos.jornadas.push(nuevaJornada());
+          guardar();
+          renderJornadas();
+          aviso("Jornada eliminada.");
+        }
+      ), "peligro icono");
+
+    [fecha, ini, btnDestinos, fin, btnEliminar].forEach(el => {
+      const td = document.createElement("td");
+      td.appendChild(el);
+      tr.appendChild(td);
+    });
+
+    tbody.appendChild(tr);
+    filasJornada.set(j.id, { ini, fin });
+  });
+
+  actualizarJornadas();
+}
+
+// Marca odómetros inválidos, revisa la continuidad y actualiza el resumen
+function actualizarJornadas() {
+  const continuidad = revisarContinuidad();
+  let km = 0;
+  datos.jornadas.forEach(j => {
+    const f = filasJornada.get(j.id);
+    if (!f) return;
+    const error = j.odoInicial !== "" && j.odoFinal !== "" && !odoValido(j.odoInicial, j.odoFinal);
+    f.ini.classList.toggle("invalido", error);
+    f.fin.classList.toggle("invalido", error);
+
+    const aviso = continuidad.jornadas.get(j.id);
+    f.ini.classList.toggle("retroceso", aviso?.tipo === "retroceso");
+    f.ini.classList.toggle("advertencia", aviso?.tipo === "salto");
+    f.ini.title = aviso?.texto ?? "";
+
+    if (odoValido(j.odoInicial, j.odoFinal)) km += Number(j.odoFinal) - Number(j.odoInicial);
+  });
+  $("resJornadas").textContent = datos.jornadas.length;
+  $("resDistancia").textContent = km.toLocaleString("es-CR") + " km";
+  actualizarCargas(continuidad);
+}
+
+// Revisa que los odómetros sigan la cronología:
+// - Jornadas: el inicial debe coincidir con el final de la jornada anterior.
+//   Retroceso = error (rojo). Salto = kilómetros sin registrar (ámbar).
+// - Cargas: el odómetro no debe retroceder respecto a la carga anterior (rojo).
+function revisarContinuidad() {
+  const jornadas = new Map();
+  const ordenJornadas = datos.jornadas
+    .filter(j => j.fecha)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+  for (let i = 1; i < ordenJornadas.length; i++) {
+    const anterior = ordenJornadas[i - 1];
+    const actual = ordenJornadas[i];
+    if (anterior.odoFinal === "" || actual.odoInicial === "") continue;
+
+    const diferencia = Number(actual.odoInicial) - Number(anterior.odoFinal);
+    if (diferencia < 0) {
+      jornadas.set(actual.id, {
+        tipo: "retroceso",
+        texto: `El odómetro retrocede ${-diferencia} km respecto a la jornada anterior.`
+      });
+    } else if (diferencia > 0) {
+      jornadas.set(actual.id, {
+        tipo: "salto",
+        texto: `Faltan ${diferencia} km sin registrar desde la jornada anterior.`
+      });
+    }
+  }
+
+  const cargas = new Map();
+  const ordenCargas = datos.cargasCombustible
+    .filter(c => c.fecha && c.odometro !== "")
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+  for (let i = 1; i < ordenCargas.length; i++) {
+    const anterior = ordenCargas[i - 1];
+    const actual = ordenCargas[i];
+    const diferencia = Number(actual.odometro) - Number(anterior.odometro);
+    if (diferencia < 0) {
+      cargas.set(actual.id, {
+        tipo: "retroceso",
+        texto: `El odómetro retrocede ${-diferencia} km respecto a la carga anterior.`
+      });
+    }
+  }
+
+  return { jornadas, cargas };
+}
+
+// Aplica los avisos de continuidad a los odómetros de combustible
+function actualizarCargas(continuidad = revisarContinuidad()) {
+  datos.cargasCombustible.forEach(c => {
+    const odo = filasCarga.get(c.id);
+    if (!odo) return;
+    const aviso = continuidad.cargas.get(c.id);
+    odo.classList.toggle("retroceso", aviso?.tipo === "retroceso");
+    odo.title = aviso?.texto ?? "";
+  });
+  $("resAvisos").textContent = continuidad.jornadas.size + continuidad.cargas.size;
+}
+
+$("btnNuevaJornada").onclick = () => {
+  datos.jornadas.unshift(nuevaJornada());
+  guardar();
+  renderJornadas();
+  $("tbodyJornadas").querySelector("input")?.focus();
+};
+
+// =====================================
+// DESTINOS DE UNA JORNADA
+// =====================================
+
+function abrirDestinos(jornadaId) {
+  const j = datos.jornadas.find(x => x.id === jornadaId);
+  if (!j) return;
+  temp.jornadaId = jornadaId;
+  temp.destinos = [...j.destinos];
+  actualizarSelectorYLista();
+  abrirModal("modalDestinos");
+}
+
+function actualizarSelectorYLista() {
+  const sel = $("selectorDestino");
+  sel.innerHTML = "";
+  sel.add(new Option("Seleccionar destino...", ""));
+  catalogoOrdenado()
+    .filter(d => !temp.destinos.includes(d.id))
+    .forEach(d => sel.add(new Option(d.nombre, d.id)));
+
+  const lista = $("listaDestinos");
+  lista.innerHTML = "";
+  const n = temp.destinos.length;
+  $("contadorDestinos").textContent = `${n} destino${n === 1 ? "" : "s"}`;
+
+  if (!n) {
+    lista.innerHTML = '<div class="vacio">Todavía no has agregado destinos.</div>';
+    return;
+  }
+
+  temp.destinos.forEach((id, i) => {
+    const fila = document.createElement("div");
+    fila.className = "item";
+
+    const num = document.createElement("strong");
+    num.textContent = i + 1;
+
+    const nombre = document.createElement("span");
+    nombre.className = "nombre";
+    nombre.textContent = nombreDe(id);
+
+    const mover = dir => {
+      const destino = i + dir;
+      [temp.destinos[i], temp.destinos[destino]] = [temp.destinos[destino], temp.destinos[i]];
+      actualizarSelectorYLista();
+    };
+
+    fila.append(
+      num,
+      nombre,
+      boton("↑", "Subir", i === 0, () => mover(-1)),
+      boton("↓", "Bajar", i === n - 1, () => mover(1)),
+      boton("×", "Quitar", false, () => {
+        temp.destinos.splice(i, 1);
+        actualizarSelectorYLista();
+      }, "peligro")
+    );
+    lista.appendChild(fila);
+  });
+}
+
+$("btnAgregarDestino").onclick = () => {
+  const id = $("selectorDestino").value;
+  if (!id) return;
+  temp.destinos.push(id);
+  actualizarSelectorYLista();
+};
+
+$("btnAceptarDestinos").onclick = () => {
+  const j = datos.jornadas.find(x => x.id === temp.jornadaId);
+  if (j) {
+    j.destinos = [...temp.destinos];
+    guardar();
+    renderJornadas();
+  }
+  cerrarModal("modalDestinos");
+};
+
+// =====================================
+// CATÁLOGO
+// =====================================
+
+function renderCatalogo() {
+  const tbody = $("tbodyCatalogo");
+  tbody.innerHTML = "";
+
+  catalogoOrdenado().forEach(d => {
+    const tr = document.createElement("tr");
+
+    const tdNombre = document.createElement("td");
+    const nombre = document.createElement("input");
+    nombre.className = "campo campo-texto";
+    nombre.value = d.nombre;
+    nombre.addEventListener("change", () => {
+      const nuevo = nombre.value.trim();
+      if (!nuevo) {
+        aviso("El nombre no puede estar vacío.", true);
+        nombre.value = d.nombre;
+        return;
+      }
+      if (existeNombre(nuevo, d.id)) {
+        aviso("Ya existe un destino con ese nombre.", true);
+        nombre.value = d.nombre;
+        return;
+      }
+      d.nombre = nuevo;
+      guardar();
+      renderCatalogo();
+    });
+    tdNombre.appendChild(nombre);
+
+    const tdMapa = document.createElement("td");
+    const btnMapa = boton("📍", "Ubicación o navegación", false, () =>
+      tieneCoords(d) ? abrirNavegacion(d.id) : editarDestino(d.id), "secundario icono");
+    tdMapa.appendChild(btnMapa);
+
+    const tdAccion = document.createElement("td");
+    const btnEliminar = boton("−", "Eliminar destino", false, () =>
+      confirmar(
+        "Eliminar destino",
+        "¿Eliminar este destino del catálogo? Las jornadas anteriores conservarán su nombre.",
+        "Eliminar",
+        () => {
+          datos.nombresBorrados[d.id] = d.nombre;
+          datos.catalogo = datos.catalogo.filter(x => x.id !== d.id);
+          guardar();
+          renderCatalogo();
+          aviso("Destino eliminado.");
+        }
+      ), "peligro icono");
+    tdAccion.appendChild(btnEliminar);
+
+    tr.append(tdNombre, tdMapa, tdAccion);
+    tbody.appendChild(tr);
+  });
+
+  // Fila para agregar un destino nuevo
+  const tr = document.createElement("tr");
+  const tdNuevo = document.createElement("td");
+  const nuevo = document.createElement("input");
+  nuevo.className = "campo campo-texto";
+  nuevo.placeholder = "Nuevo destino";
+  tdNuevo.appendChild(nuevo);
+
+  const tdVacio = document.createElement("td");
+
+  const agregar = () => {
+    const nombreTexto = nuevo.value.trim();
+    if (!nombreTexto) {
+      aviso("Escribe el nombre del destino.", true);
+      nuevo.focus();
+      return;
+    }
+    if (existeNombre(nombreTexto)) {
+      aviso("Ya existe un destino con ese nombre.", true);
+      return;
+    }
+    datos.catalogo.push(nuevoDestino(nombreTexto));
+    guardar();
+    renderCatalogo();
+    aviso("Destino agregado. Pulsa 📍 para elegir su ubicación.");
+  };
+
+  nuevo.addEventListener("keydown", e => { if (e.key === "Enter") agregar(); });
+
+  const tdAgregar = document.createElement("td");
+  tdAgregar.appendChild(boton("+", "Agregar destino", false, agregar, "primario icono"));
+
+  tr.append(tdNuevo, tdVacio, tdAgregar);
+  tbody.appendChild(tr);
+}
+
+// =====================================
+// EDITAR DESTINO Y MAPA
+// =====================================
+
+function editarDestino(id) {
+  const d = datos.catalogo.find(x => x.id === id);
+  if (!d) return;
+  temp.destinoId = id;
+  temp.ubicacion = tieneCoords(d)
+    ? { lat: Number(d.lat), lng: Number(d.lng), direccion: d.direccion || "" }
+    : null;
+  $("entradaNombre").value = d.nombre;
+  actualizarUbicacionTexto();
+  abrirModal("modalEditar");
+}
+
+function actualizarUbicacionTexto() {
+  const u = temp.ubicacion;
+  $("ubicacionTexto").textContent = u
+    ? `${u.direccion || "Ubicación seleccionada"}\nCoordenadas: ${u.lat.toFixed(6)}, ${u.lng.toFixed(6)}`
+    : "Todavía no has seleccionado una ubicación.";
+}
+
+$("btnGuardarDestino").onclick = () => {
+  const d = datos.catalogo.find(x => x.id === temp.destinoId);
+  if (!d) {
+    cerrarModal("modalEditar");
+    return;
+  }
+  const nombre = $("entradaNombre").value.trim();
+  if (!nombre) {
+    aviso("Debes escribir el nombre del destino.", true);
+    return;
+  }
+  if (existeNombre(nombre, d.id)) {
+    aviso("Ya existe un destino con ese nombre.", true);
+    return;
+  }
+  d.nombre = nombre;
+  d.lat = temp.ubicacion ? temp.ubicacion.lat : null;
+  d.lng = temp.ubicacion ? temp.ubicacion.lng : null;
+  d.direccion = temp.ubicacion?.direccion || "";
+
+  guardar();
+  renderCatalogo();
+  cerrarModal("modalEditar");
+  aviso("Destino actualizado.");
+};
+
+$("btnElegirUbicacion").onclick = () => abrirMapa();
+
+// El mapa trabaja sobre una copia: Cancelar no altera la ubicación guardada
+function abrirMapa() {
+  temp.mapaPunto = temp.ubicacion ? { ...temp.ubicacion } : null;
+  $("resultadosMapa").innerHTML = "";
+  $("estadoMapa").textContent = "Busca un lugar o toca el mapa para colocar el marcador.";
+  abrirModal("modalMapa");
+
+  setTimeout(() => {
+    if (!window.L) {
+      $("estadoMapa").textContent = "No se pudo cargar el mapa. Revisa tu conexión.";
+      return;
+    }
+    if (!mapa) {
+      mapa = L.map("mapa");
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap"
+      }).addTo(mapa);
+      mapa.on("click", e => elegirPunto(e.latlng.lat, e.latlng.lng));
+    }
+    mapa.invalidateSize();
+
+    if (temp.mapaPunto) {
+      mapa.setView([temp.mapaPunto.lat, temp.mapaPunto.lng], 16);
+      ponerMarcador(temp.mapaPunto.lat, temp.mapaPunto.lng);
+    } else {
+      mapa.setView(CENTRO, 11);
+      quitarMarcador();
+    }
+    actualizarMapaTexto();
+  }, 250);
+}
+
+function ponerMarcador(lat, lng) {
+  if (marcador) marcador.setLatLng([lat, lng]);
+  else marcador = L.marker([lat, lng]).addTo(mapa);
+}
+
+function quitarMarcador() {
+  if (marcador) {
+    marcador.remove();
+    marcador = null;
+  }
+}
+
+function actualizarMapaTexto(texto) {
+  const p = temp.mapaPunto;
+  $("ubicacionMapa").textContent = texto ?? (p
+    ? (p.direccion ? "Ubicación: " + p.direccion : "Marcador colocado. Dirección no disponible.")
+    : "No has seleccionado una ubicación.");
+}
+
+async function elegirPunto(lat, lng) {
+  temp.mapaPunto = { lat, lng, direccion: "" };
+  ponerMarcador(lat, lng);
+  actualizarMapaTexto("Obteniendo dirección...");
+
+  const vigente = () => temp.mapaPunto && temp.mapaPunto.lat === lat && temp.mapaPunto.lng === lng;
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}`);
+    const dato = await r.json();
+    if (vigente()) {
+      temp.mapaPunto.direccion = dato.display_name || "";
+      actualizarMapaTexto();
+    }
+  } catch {
+    if (vigente()) actualizarMapaTexto("Marcador colocado. No se pudo obtener la dirección.");
+  }
+}
+
+async function buscarLugar() {
+  const texto = $("buscarMapa").value.trim();
+  const estado = $("estadoMapa");
+  const resultados = $("resultadosMapa");
+  if (!texto) {
+    estado.textContent = "Escribe una dirección o establecimiento.";
+    return;
+  }
+
+  estado.textContent = "Buscando...";
+  resultados.innerHTML = "";
+
+  try {
+    const r = await fetch(
+      "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=cr&q=" +
+      encodeURIComponent(texto)
+    );
+    if (!r.ok) throw new Error();
+    const lugares = await r.json();
+
+    if (!lugares.length) {
+      estado.textContent = "Sin resultados. Puedes marcar el lugar directamente en el mapa.";
+      return;
+    }
+
+    estado.textContent = "Selecciona el resultado correcto:";
+    lugares.forEach(l => {
+      const b = document.createElement("button");
+      b.className = "resultado";
+      b.textContent = l.display_name;
+      b.onclick = () => {
+        const lat = Number(l.lat);
+        const lng = Number(l.lon);
+        temp.mapaPunto = { lat, lng, direccion: l.display_name };
+        ponerMarcador(lat, lng);
+        mapa.setView([lat, lng], 17);
+        actualizarMapaTexto();
+        resultados.innerHTML = "";
+        estado.textContent = "Ubicación seleccionada.";
+      };
+      resultados.appendChild(b);
+    });
+  } catch {
+    estado.textContent = "No fue posible realizar la búsqueda. Revisa tu conexión.";
+  }
+}
+
+$("btnBuscar").onclick = buscarLugar;
+$("buscarMapa").addEventListener("keydown", e => { if (e.key === "Enter") buscarLugar(); });
+
+$("btnUsarUbicacion").onclick = () => {
+  if (!temp.mapaPunto) {
+    aviso("Primero debes seleccionar un punto en el mapa.", true);
+    return;
+  }
+  temp.ubicacion = { ...temp.mapaPunto };
+  actualizarUbicacionTexto();
+  cerrarModal("modalMapa");
+};
+
+// =====================================
+// NAVEGACIÓN
+// =====================================
+
+function abrirNavegacion(id) {
+  const d = datos.catalogo.find(x => x.id === id);
+  if (!d) return;
+  temp.navId = id;
+  $("navNombre").textContent = d.nombre;
+  abrirModal("modalNavegacion");
+}
+
+document.querySelectorAll("[data-app]").forEach(b => {
+  b.onclick = () => navegarCon(b.dataset.app);
+});
+
+function navegarCon(app) {
+  const d = datos.catalogo.find(x => x.id === temp.navId);
+  cerrarModal("modalNavegacion");
+  if (!d || !tieneCoords(d)) {
+    aviso("Este destino no tiene una ubicación válida.", true);
+    return;
+  }
+  const lat = Number(d.lat);
+  const lng = Number(d.lng);
+  window.location.href = app === "google"
+    ? `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving&dir_action=navigate`
+    : `https://waze.com/ul?ll=${lat},${lng}&navigate=yes`;
+}
+
+// =====================================
+// COMBUSTIBLE
+// =====================================
+
+function renderCombustible() {
+  const tbody = $("tbodyCombustible");
+  tbody.innerHTML = "";
+  filasCarga.clear();
+
+  datos.cargasCombustible.forEach(c => {
+    const tr = document.createElement("tr");
+
+    const fecha = campo({
+      tipo: "date", valor: c.fecha,
+      alCambiar: v => (c.fecha = v), refrescar: actualizarCargas
+    });
+    const odo = campo({
+      tipo: "number", valor: c.odometro, placeholder: "Odóm.",
+      alCambiar: v => (c.odometro = v), valida: positivo,
+      refrescar: actualizarCargas
+    });
+    filasCarga.set(c.id, odo);
+    const monto = campo({
+      tipo: "number", valor: c.monto, placeholder: "₡",
+      alCambiar: v => (c.monto = v), valida: positivo
+    });
+
+    const btnEliminar = boton("🗑", "Eliminar carga", false, () =>
+      confirmar(
+        "Eliminar carga",
+        "¿Seguro que deseas eliminar este registro de combustible?",
+        "Eliminar",
+        () => {
+          datos.cargasCombustible = datos.cargasCombustible.filter(x => x.id !== c.id);
+          guardar();
+          renderCombustible();
+          aviso("Carga eliminada.");
+        }
+      ), "peligro");
+    btnEliminar.style.width = "100%";
+
+    [fecha, odo, monto, btnEliminar].forEach(el => {
+      const td = document.createElement("td");
+      td.appendChild(el);
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+
+  actualizarCargas();
+}
+
+$("btnNuevaCarga").onclick = () => {
+  datos.cargasCombustible.unshift(nuevaCarga());
+  guardar();
+  renderCombustible();
+  $("tbodyCombustible").querySelector("input")?.focus();
+};
+
+// =====================================
+// MODALES: CIERRE COMÚN
+// =====================================
+
+document.querySelectorAll("[data-cerrar]").forEach(b => {
+  b.onclick = () => cerrarModal(b.dataset.cerrar);
+});
+
+// =====================================
+// INICIO
+// =====================================
+
+cargarDatos();
+mostrarVista("jornadas");
+</script>
 </body>
 </html>
