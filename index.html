@@ -38,7 +38,28 @@ td{border-bottom:1px solid #38383a;padding:5px 3px;text-align:center;vertical-al
 .campo.retroceso{border-color:#ff453a;background:#482323}
 .campo.advertencia{border-color:#ff9f0a;background:#4a3a1c}
 .campo-texto{text-align:left;padding-left:8px;font-size:13px}
-input[type=date]{color-scheme:dark}
+/* iOS Safari aplica un tamaño mínimo interno a los campos de fecha; estas reglas lo anulan */
+input[type=date]{
+  color-scheme:dark;
+  -webkit-appearance:none;
+  appearance:none;
+  display:block;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  height:38px;
+  padding:0 2px;
+  font-size:11px;
+  line-height:36px;
+  text-align:center
+}
+input[type=date]::-webkit-date-and-time-value{
+  min-width:0;
+  text-align:center
+}
+input[type=date]::-webkit-datetime-edit{
+  padding:0
+}
 .fila-acciones{display:flex;gap:8px;margin-top:12px}
 .fila-acciones>*{flex:1}
 .resumen{display:flex;justify-content:space-between;gap:8px;background:#29292c;border-radius:9px;padding:12px;margin-top:12px;font-size:12px}
