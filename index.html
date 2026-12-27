@@ -62,7 +62,11 @@ input[type=date]::-webkit-datetime-edit{
 }
 .fila-acciones{display:flex;gap:8px;margin-top:12px}
 .fila-acciones>*{flex:1}
-.resumen{display:flex;justify-content:space-between;gap:8px;background:#29292c;border-radius:9px;padding:12px;margin-top:12px;font-size:12px}
+.resumen{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;background:#29292c;border-radius:9px;padding:12px;margin-top:12px;font-size:12px}
+.tarifa{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.tarifa label{color:#aaa;font-size:12px;white-space:nowrap}
+.tarifa input{margin:0;flex:1;max-width:160px}
+.costo{font-size:12px;font-weight:600;color:#30d158;white-space:nowrap}
 .resumen strong{color:#30d158}
 .modal-fondo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:1000;align-items:center;justify-content:center;padding:12px}
 .modal-fondo.abierto{display:flex}
@@ -107,11 +111,15 @@ input[type=date]::-webkit-datetime-edit{
 <!-- JORNADAS -->
 <section id="vista-jornadas" class="panel">
   <div class="panel-cabecera"><h2>Registro de jornadas</h2></div>
-  <p class="nota">Toca Destinos para administrar la lista de cada jornada.</p>
+  <div class="tarifa">
+    <label for="tarifaKm">Tarifa por km (₡)</label>
+    <input id="tarifaKm" class="entrada" type="number" inputmode="decimal" placeholder="Ej. 18">
+  </div>
+  <p class="nota">Toca + para administrar los destinos de cada jornada.</p>
   <div class="tabla">
     <table>
-      <colgroup><col style="width:24%"><col style="width:18%"><col style="width:26%"><col style="width:18%"><col style="width:14%"></colgroup>
-      <thead><tr><th>Fecha</th><th>Odo. inicial</th><th>Destinos</th><th>Odo. final</th><th></th></tr></thead>
+      <colgroup><col style="width:22%"><col style="width:16%"><col style="width:12%"><col style="width:16%"><col style="width:22%"><col style="width:12%"></colgroup>
+      <thead><tr><th>Fecha</th><th>Odo. inicial</th><th>Dest.</th><th>Odo. final</th><th>Costo</th><th></th></tr></thead>
       <tbody id="tbodyJornadas"></tbody>
     </table>
   </div>
@@ -119,6 +127,7 @@ input[type=date]::-webkit-datetime-edit{
   <div class="resumen">
     <span>Jornadas: <strong id="resJornadas">0</strong></span>
     <span>Distancia válida: <strong id="resDistancia">0 km</strong></span>
+    <span>Costo total: <strong id="resCosto">₡0</strong></span>
     <span>Avisos: <strong id="resAvisos">0</strong></span>
   </div>
 </section>
@@ -243,7 +252,7 @@ const CENTRO = [9.9281, -84.0907];
 
 // datos.nombresBorrados guarda el nombre de destinos eliminados del catálogo,
 // para que el historial de jornadas siga mostrando el nombre original.
-let datos = { jornadas: [], catalogo: [], cargasCombustible: [], nombresBorrados: {} };
+let datos = { jornadas: [], catalogo: [], cargasCombustible: [], nombresBorrados: {}, tarifaKm: 0 };
 
 const filasJornada = new Map();   // id de jornada -> inputs de odómetro
 const filasCarga = new Map();     // id de carga -> input de odómetro
@@ -263,6 +272,7 @@ const normalizar = s => String(s).trim().toLocaleLowerCase("es");
 const tieneCoords = d => d && d.lat != null && d.lng != null &&
   Number.isFinite(Number(d.lat)) && Number.isFinite(Number(d.lng));
 const positivo = v => Number(v) > 0;
+const formatoColones = n => "₡" + Math.round(n).toLocaleString("es-CR");
 const odoValido = (ini, fin) => ini !== "" && fin !== "" && Number(fin) > Number(ini);
 
 const nombreDe = id =>
@@ -423,7 +433,9 @@ function normalizarRespaldo(r) {
     };
   });
 
-  return { jornadas, catalogo, cargasCombustible, nombresBorrados };
+  const tarifaKm = Number(r.tarifaKm) > 0 ? Number(r.tarifaKm) : 0;
+
+  return { jornadas, catalogo, cargasCombustible, nombresBorrados, tarifaKm };
 }
 
 // Lee los datos de la versión anterior de la app, si existen
@@ -455,7 +467,8 @@ function cargarDatos() {
       jornadas: origen.jornadas ?? [],
       catalogo: origen.catalogo ?? [],
       cargasCombustible: origen.cargasCombustible ?? [],
-      nombresBorrados: origen.nombresBorrados ?? {}
+      nombresBorrados: origen.nombresBorrados ?? {},
+      tarifaKm: Number(origen.tarifaKm) > 0 ? Number(origen.tarifaKm) : 0
     };
   }
 
@@ -537,6 +550,7 @@ function renderJornadas() {
   const tbody = $("tbodyJornadas");
   tbody.innerHTML = "";
   filasJornada.clear();
+  $("tarifaKm").value = datos.tarifaKm || "";
 
   datos.jornadas.forEach(j => {
     const tr = document.createElement("tr");
@@ -557,9 +571,16 @@ function renderJornadas() {
     const btnDestinos = document.createElement("button");
     btnDestinos.className = "secundario";
     btnDestinos.style.width = "100%";
+    btnDestinos.style.padding = "10px 2px";
     const n = j.destinos.length;
-    btnDestinos.textContent = n ? `${n} destino${n === 1 ? "" : "s"}` : "+ Agregar";
+    btnDestinos.textContent = n ? `+ ${n}` : "+";
+    btnDestinos.title = `${n} destino${n === 1 ? "" : "s"}`;
+    btnDestinos.setAttribute("aria-label", "Destinos de la jornada");
     btnDestinos.onclick = () => abrirDestinos(j.id);
+
+    const costo = document.createElement("span");
+    costo.className = "costo";
+    costo.textContent = "—";
 
     const btnEliminar = boton("🗑", "Eliminar jornada", false, () =>
       confirmar(
@@ -575,14 +596,14 @@ function renderJornadas() {
         }
       ), "peligro icono");
 
-    [fecha, ini, btnDestinos, fin, btnEliminar].forEach(el => {
+    [fecha, ini, btnDestinos, fin, costo, btnEliminar].forEach(el => {
       const td = document.createElement("td");
       td.appendChild(el);
       tr.appendChild(td);
     });
 
     tbody.appendChild(tr);
-    filasJornada.set(j.id, { ini, fin });
+    filasJornada.set(j.id, { ini, fin, costo });
   });
 
   actualizarJornadas();
@@ -592,6 +613,7 @@ function renderJornadas() {
 function actualizarJornadas() {
   const continuidad = revisarContinuidad();
   let km = 0;
+  let costoTotal = 0;
   datos.jornadas.forEach(j => {
     const f = filasJornada.get(j.id);
     if (!f) return;
@@ -604,10 +626,19 @@ function actualizarJornadas() {
     f.ini.classList.toggle("advertencia", aviso?.tipo === "salto");
     f.ini.title = aviso?.texto ?? "";
 
-    if (odoValido(j.odoInicial, j.odoFinal)) km += Number(j.odoFinal) - Number(j.odoInicial);
+    if (odoValido(j.odoInicial, j.odoFinal)) {
+      const recorrido = Number(j.odoFinal) - Number(j.odoInicial);
+      const costoJornada = recorrido * (datos.tarifaKm || 0);
+      km += recorrido;
+      costoTotal += costoJornada;
+      f.costo.textContent = datos.tarifaKm ? formatoColones(costoJornada) : "Sin tarifa";
+    } else {
+      f.costo.textContent = "—";
+    }
   });
   $("resJornadas").textContent = datos.jornadas.length;
   $("resDistancia").textContent = km.toLocaleString("es-CR") + " km";
+  $("resCosto").textContent = formatoColones(costoTotal);
   actualizarCargas(continuidad);
 }
 
@@ -671,6 +702,12 @@ function actualizarCargas(continuidad = revisarContinuidad()) {
   });
   $("resAvisos").textContent = continuidad.jornadas.size + continuidad.cargas.size;
 }
+
+$("tarifaKm").addEventListener("input", e => {
+  datos.tarifaKm = Number(e.target.value) > 0 ? Number(e.target.value) : 0;
+  guardar();
+  actualizarJornadas();
+});
 
 $("btnNuevaJornada").onclick = () => {
   datos.jornadas.unshift(nuevaJornada());
