@@ -18,9 +18,10 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .secundario{background:#243c55;color:#69b5ff}
 .plano{background:#303034;color:#69b5ff}
 .peligro{background:#542b2b;color:#ff8585}
+.x-pequena{width:24px;height:24px;padding:0;border-radius:50%;font-size:14px;line-height:1;background:transparent;color:#ff8585;display:inline-flex;align-items:center;justify-content:center}
 .icono{width:34px;height:34px;padding:0;border-radius:50%;font-size:17px;display:inline-flex;align-items:center;justify-content:center}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
-header .acciones{display:flex;gap:6px}
+header .acciones{display:flex;gap:6px;flex-wrap:wrap}
 header .acciones button{padding:8px 10px;font-size:11px}
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px}
 .tabs button{padding:12px 3px;font-size:11px;white-space:nowrap;background:#38383a}
@@ -32,13 +33,12 @@ header .acciones button{padding:8px 10px;font-size:11px}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
 th{background:#303034;color:#bbb;font-size:11px;padding:9px 3px}
 td{border-bottom:1px solid #38383a;padding:5px 3px;text-align:center;vertical-align:middle}
-.campo{width:100%;min-width:0;padding:9px 3px;border:1px solid #48484a;border-radius:7px;background:#29292c;color:#fff;font-size:12px;text-align:center}
+.campo{width:100%;min-width:0;padding:9px 2px;border:1px solid #48484a;border-radius:7px;background:#29292c;color:#fff;font-size:13px;text-align:center}
 .campo:focus{outline:none;border-color:#0a84ff}
 .campo.invalido{border-color:#ff453a;background:#482323}
 .campo.retroceso{border-color:#ff453a;background:#482323}
 .campo.advertencia{border-color:#ff9f0a;background:#4a3a1c}
 .campo-texto{text-align:left;padding-left:8px;font-size:13px}
-/* iOS Safari aplica un tamaño mínimo interno a los campos de fecha; estas reglas lo anulan */
 input[type=date]{
   color-scheme:dark;
   -webkit-appearance:none;
@@ -63,9 +63,6 @@ input[type=date]::-webkit-datetime-edit{
 .fila-acciones{display:flex;gap:8px;margin-top:12px}
 .fila-acciones>*{flex:1}
 .resumen{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;background:#29292c;border-radius:9px;padding:12px;margin-top:12px;font-size:12px}
-.tarifa{display:flex;align-items:center;gap:8px;margin-bottom:12px}
-.tarifa label{color:#aaa;font-size:12px;white-space:nowrap}
-.tarifa input{margin:0;flex:1;max-width:160px}
 .costo{font-size:12px;font-weight:600;color:#30d158;white-space:nowrap}
 .resumen strong{color:#30d158}
 .modal-fondo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:1000;align-items:center;justify-content:center;padding:12px}
@@ -111,14 +108,10 @@ input[type=date]::-webkit-datetime-edit{
 <!-- JORNADAS -->
 <section id="vista-jornadas" class="panel">
   <div class="panel-cabecera"><h2>Registro de jornadas</h2></div>
-  <div class="tarifa">
-    <label for="tarifaKm">Tarifa por km (₡)</label>
-    <input id="tarifaKm" class="entrada" type="number" inputmode="decimal" placeholder="Ej. 18">
-  </div>
   <p class="nota">Toca + para administrar los destinos de cada jornada.</p>
   <div class="tabla">
     <table>
-      <colgroup><col style="width:22%"><col style="width:16%"><col style="width:12%"><col style="width:16%"><col style="width:22%"><col style="width:12%"></colgroup>
+      <colgroup><col style="width:20%"><col style="width:24%"><col style="width:10%"><col style="width:24%"><col style="width:14%"><col style="width:8%"></colgroup>
       <thead><tr><th>Fecha</th><th>Odo. inicial</th><th>Dest.</th><th>Odo. final</th><th>Costo</th><th></th></tr></thead>
       <tbody id="tbodyJornadas"></tbody>
     </table>
@@ -157,6 +150,12 @@ input[type=date]::-webkit-datetime-edit{
     </table>
   </div>
   <div class="fila-acciones"><button class="primario" id="btnNuevaCarga">+ Nueva carga</button></div>
+  <div class="resumen">
+    <span>Cargas: <strong id="resCargas">0</strong></span>
+    <span>Distancia recorrida: <strong id="resDistanciaCargas">0 km</strong></span>
+    <span>Costo: <strong id="resCostoCargas">₡0</strong></span>
+    <span>Costo x km: <strong id="resCostoKm">—</strong></span>
+  </div>
 </section>
 
 <!-- MODAL: DESTINOS DE JORNADA -->
@@ -252,12 +251,14 @@ const CENTRO = [9.9281, -84.0907];
 
 // datos.nombresBorrados guarda el nombre de destinos eliminados del catálogo,
 // para que el historial de jornadas siga mostrando el nombre original.
-let datos = { jornadas: [], catalogo: [], cargasCombustible: [], nombresBorrados: {}, tarifaKm: 0 };
+let datos = { jornadas: [], catalogo: [], cargasCombustible: [], nombresBorrados: {} };
+
+// Tarifa calculada en memoria (no se guarda en el respaldo)
+let tarifaKm = 0;
 
 const filasJornada = new Map();   // id de jornada -> inputs de odómetro
 const filasCarga = new Map();     // id de carga -> input de odómetro
 const temp = {};                  // estado temporal de modales
-let vistaActual = "jornadas";
 let mapa = null;
 let marcador = null;
 let timerAviso = null;
@@ -274,6 +275,18 @@ const tieneCoords = d => d && d.lat != null && d.lng != null &&
 const positivo = v => Number(v) > 0;
 const formatoColones = n => "₡" + Math.round(n).toLocaleString("es-CR");
 const odoValido = (ini, fin) => ini !== "" && fin !== "" && Number(fin) > Number(ini);
+
+// Odómetros: solo dígitos enteros, sin separadores
+const soloDigitos = s => String(s ?? "").replace(/\D/g, "");
+
+// Mes actual en formato AAAA-MM (hora local)
+const mesActual = () => {
+  const h = new Date();
+  return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, "0")}`;
+};
+
+// Muestra registros del mes actual; los que aún no tienen fecha siempre se muestran
+const esDelMesActual = r => !r.fecha || r.fecha.startsWith(mesActual());
 
 const nombreDe = id =>
   datos.catalogo.find(d => d.id === id)?.nombre ??
@@ -332,22 +345,37 @@ function boton(texto, etiqueta, deshabilitado, accion, clase = "plano") {
   return b;
 }
 
-// Crea un input que valida al cambiar y guarda automáticamente
-function campo({ tipo = "text", valor = "", placeholder = "", alCambiar, valida, refrescar }) {
+// Crea un input que valida al cambiar y guarda automáticamente.
+// entero: true -> campo de solo dígitos (odómetros)
+function campo({ tipo = "text", valor = "", placeholder = "", alCambiar, valida, refrescar, entero = false }) {
   const i = document.createElement("input");
-  i.type = tipo;
-  i.value = valor ?? "";
-  i.placeholder = placeholder;
   i.className = "campo";
-  if (tipo === "number") i.inputMode = "decimal";
+  i.placeholder = placeholder;
+
+  if (entero) {
+    i.type = "text";
+    i.inputMode = "numeric";
+    i.value = soloDigitos(valor);
+  } else {
+    i.type = tipo;
+    i.value = valor ?? "";
+    if (tipo === "number") i.inputMode = "decimal";
+  }
+
+  const leer = () => entero ? soloDigitos(i.value) : i.value;
 
   const marcar = () => {
-    if (valida) i.classList.toggle("invalido", i.value !== "" && !valida(i.value));
+    if (valida) i.classList.toggle("invalido", leer() !== "" && !valida(leer()));
   };
   marcar();
 
+  if (entero) {
+    i.addEventListener("focus", () => i.select());
+  }
+
   i.addEventListener(tipo === "date" ? "change" : "input", () => {
-    alCambiar(i.value);
+    if (entero) i.value = soloDigitos(i.value);
+    alCambiar(leer());
     marcar();
     guardar();
     refrescar?.();
@@ -416,8 +444,8 @@ function normalizarRespaldo(r) {
     return {
       id: j.id || nuevoId(),
       fecha: j.fecha || "",
-      odoInicial: String(j.odoInicial ?? ""),
-      odoFinal: String(j.odoFinal ?? ""),
+      odoInicial: soloDigitos(j.odoInicial),
+      odoFinal: soloDigitos(j.odoFinal),
       destinos: [...new Set(destinos)]
     };
   });
@@ -428,14 +456,12 @@ function normalizarRespaldo(r) {
     return {
       id: c.id || nuevoId(),
       fecha: c.fecha || "",
-      odometro: String(c.odometro ?? ""),
+      odometro: soloDigitos(c.odometro),
       monto: String(c.monto ?? "")
     };
   });
 
-  const tarifaKm = Number(r.tarifaKm) > 0 ? Number(r.tarifaKm) : 0;
-
-  return { jornadas, catalogo, cargasCombustible, nombresBorrados, tarifaKm };
+  return { jornadas, catalogo, cargasCombustible, nombresBorrados };
 }
 
 // Lee los datos de la versión anterior de la app, si existen
@@ -467,10 +493,18 @@ function cargarDatos() {
       jornadas: origen.jornadas ?? [],
       catalogo: origen.catalogo ?? [],
       cargasCombustible: origen.cargasCombustible ?? [],
-      nombresBorrados: origen.nombresBorrados ?? {},
-      tarifaKm: Number(origen.tarifaKm) > 0 ? Number(origen.tarifaKm) : 0
+      nombresBorrados: origen.nombresBorrados ?? {}
     };
   }
+
+  // Limpia odómetros guardados con formato anterior (puntos, decimales, etc.)
+  datos.jornadas.forEach(j => {
+    j.odoInicial = soloDigitos(j.odoInicial);
+    j.odoFinal = soloDigitos(j.odoFinal);
+  });
+  datos.cargasCombustible.forEach(c => {
+    c.odometro = soloDigitos(c.odometro);
+  });
 
   if (!datos.jornadas.length) datos.jornadas.push(nuevaJornada());
   guardar();
@@ -526,7 +560,6 @@ $("archivoRespaldo").onchange = async e => {
 // =====================================
 
 function mostrarVista(nombre) {
-  vistaActual = nombre;
   document.querySelectorAll(".tabs button").forEach(b =>
     b.classList.toggle("activa", b.dataset.vista === nombre));
   ["jornadas", "catalogo", "combustible"].forEach(v => {
@@ -546,13 +579,24 @@ document.querySelectorAll(".tabs button").forEach(b => {
 // JORNADAS
 // =====================================
 
+// Orden de visualización: de la más antigua a la más reciente;
+// las jornadas sin fecha (nuevas) quedan al final.
+// Solo muestra las del mes actual. No modifica los datos guardados.
+function jornadasOrdenadas() {
+  return [...datos.jornadas].filter(esDelMesActual).sort((a, b) => {
+    if (!a.fecha && !b.fecha) return 0;
+    if (!a.fecha) return 1;
+    if (!b.fecha) return -1;
+    return a.fecha.localeCompare(b.fecha);
+  });
+}
+
 function renderJornadas() {
   const tbody = $("tbodyJornadas");
   tbody.innerHTML = "";
   filasJornada.clear();
-  $("tarifaKm").value = datos.tarifaKm || "";
 
-  datos.jornadas.forEach(j => {
+  jornadasOrdenadas().forEach(j => {
     const tr = document.createElement("tr");
 
     const fecha = campo({
@@ -560,11 +604,11 @@ function renderJornadas() {
       alCambiar: v => (j.fecha = v), refrescar: actualizarJornadas
     });
     const ini = campo({
-      tipo: "number", valor: j.odoInicial, placeholder: "Inicial",
+      valor: j.odoInicial, placeholder: "Inicial", entero: true,
       alCambiar: v => (j.odoInicial = v), refrescar: actualizarJornadas
     });
     const fin = campo({
-      tipo: "number", valor: j.odoFinal, placeholder: "Final",
+      valor: j.odoFinal, placeholder: "Final", entero: true,
       alCambiar: v => (j.odoFinal = v), refrescar: actualizarJornadas
     });
 
@@ -582,7 +626,7 @@ function renderJornadas() {
     costo.className = "costo";
     costo.textContent = "—";
 
-    const btnEliminar = boton("🗑", "Eliminar jornada", false, () =>
+    const btnEliminar = boton("×", "Eliminar jornada", false, () =>
       confirmar(
         "Eliminar jornada",
         "¿Seguro que deseas eliminar esta jornada y su lista de destinos?",
@@ -594,7 +638,7 @@ function renderJornadas() {
           renderJornadas();
           aviso("Jornada eliminada.");
         }
-      ), "peligro icono");
+      ), "x-pequena");
 
     [fecha, ini, btnDestinos, fin, costo, btnEliminar].forEach(el => {
       const td = document.createElement("td");
@@ -609,14 +653,40 @@ function renderJornadas() {
   actualizarJornadas();
 }
 
+// Solo actualiza los costos mostrados en las jornadas (sin tocar continuidad ni cargas)
+function actualizarCostosJornadas() {
+  let km = 0;
+  let costoTotal = 0;
+
+  datos.jornadas.forEach(j => {
+    const f = filasJornada.get(j.id);
+    if (!f) return;
+
+    if (odoValido(j.odoInicial, j.odoFinal)) {
+      const recorrido = Number(j.odoFinal) - Number(j.odoInicial);
+      const costoJornada = recorrido * tarifaKm;
+      km += recorrido;
+      costoTotal += costoJornada;
+      f.costo.textContent = tarifaKm ? formatoColones(costoJornada) : "—";
+    } else {
+      f.costo.textContent = "—";
+    }
+  });
+
+  $("resDistancia").textContent = km.toLocaleString("es-CR") + " km";
+  $("resCosto").textContent = formatoColones(costoTotal);
+}
+
 // Marca odómetros inválidos, revisa la continuidad y actualiza el resumen
 function actualizarJornadas() {
   const continuidad = revisarContinuidad();
   let km = 0;
   let costoTotal = 0;
+
   datos.jornadas.forEach(j => {
     const f = filasJornada.get(j.id);
     if (!f) return;
+
     const error = j.odoInicial !== "" && j.odoFinal !== "" && !odoValido(j.odoInicial, j.odoFinal);
     f.ini.classList.toggle("invalido", error);
     f.fin.classList.toggle("invalido", error);
@@ -628,17 +698,19 @@ function actualizarJornadas() {
 
     if (odoValido(j.odoInicial, j.odoFinal)) {
       const recorrido = Number(j.odoFinal) - Number(j.odoInicial);
-      const costoJornada = recorrido * (datos.tarifaKm || 0);
+      const costoJornada = recorrido * tarifaKm;
       km += recorrido;
       costoTotal += costoJornada;
-      f.costo.textContent = datos.tarifaKm ? formatoColones(costoJornada) : "Sin tarifa";
+      f.costo.textContent = tarifaKm ? formatoColones(costoJornada) : "—";
     } else {
       f.costo.textContent = "—";
     }
   });
-  $("resJornadas").textContent = datos.jornadas.length;
+
+  $("resJornadas").textContent = filasJornada.size;
   $("resDistancia").textContent = km.toLocaleString("es-CR") + " km";
   $("resCosto").textContent = formatoColones(costoTotal);
+
   actualizarCargas(continuidad);
 }
 
@@ -692,6 +764,7 @@ function revisarContinuidad() {
 }
 
 // Aplica los avisos de continuidad a los odómetros de combustible
+// y cuenta solo los avisos de registros visibles (mes actual)
 function actualizarCargas(continuidad = revisarContinuidad()) {
   datos.cargasCombustible.forEach(c => {
     const odo = filasCarga.get(c.id);
@@ -700,20 +773,78 @@ function actualizarCargas(continuidad = revisarContinuidad()) {
     odo.classList.toggle("retroceso", aviso?.tipo === "retroceso");
     odo.title = aviso?.texto ?? "";
   });
-  $("resAvisos").textContent = continuidad.jornadas.size + continuidad.cargas.size;
+
+  const idsJornadasVisibles = new Set(jornadasOrdenadas().map(j => j.id));
+  const idsCargasVisibles = new Set(datos.cargasCombustible.filter(esDelMesActual).map(c => c.id));
+
+  const avisosJornadas = [...continuidad.jornadas.keys()].filter(id => idsJornadasVisibles.has(id)).length;
+  const avisosCargas = [...continuidad.cargas.keys()].filter(id => idsCargasVisibles.has(id)).length;
+  $("resAvisos").textContent = avisosJornadas + avisosCargas;
+
+  actualizarTotalesCargas();
 }
 
-$("tarifaKm").addEventListener("input", e => {
-  datos.tarifaKm = Number(e.target.value) > 0 ? Number(e.target.value) : 0;
-  guardar();
-  actualizarJornadas();
-});
+// Calcula el costo por km a partir de las cargas del mes actual (función pura)
+function calcularTarifaKm() {
+  const conDatos = datos.cargasCombustible
+    .filter(esDelMesActual)
+    .filter(c => c.fecha && c.odometro !== "")
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+  if (conDatos.length < 2) return 0;
+
+  const primera = conDatos[0];
+  const ultima = conDatos[conDatos.length - 1];
+  const km = Number(ultima.odometro) - Number(primera.odometro);
+
+  if (km <= 0) return 0;
+
+  // Costo de todas las cargas excepto la última
+  const costoTramos = conDatos
+    .slice(0, -1)
+    .reduce((s, c) => s + (Number(c.monto) || 0), 0);
+
+  return Math.round((costoTramos / km) * 100) / 100;
+}
+
+// Totales de combustible del mes actual + actualización de la tarifa en memoria
+function actualizarTotalesCargas() {
+  const visibles = datos.cargasCombustible.filter(esDelMesActual);
+
+  const conDatos = visibles
+    .filter(c => c.fecha && c.odometro !== "")
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+  const costoTotal = visibles.reduce((s, c) => s + (Number(c.monto) || 0), 0);
+
+  let km = 0;
+  if (conDatos.length >= 2) {
+    km = Number(conDatos[conDatos.length - 1].odometro) - Number(conDatos[0].odometro);
+  }
+
+  const nuevaTarifa = calcularTarifaKm();
+
+  $("resCargas").textContent = visibles.length;
+  $("resDistanciaCargas").textContent = Math.max(km, 0).toLocaleString("es-CR") + " km";
+  $("resCostoCargas").textContent = formatoColones(costoTotal);
+  $("resCostoKm").textContent = nuevaTarifa > 0
+    ? "₡" + nuevaTarifa.toLocaleString("es-CR", { maximumFractionDigits: 2 })
+    : "—";
+
+  // Solo actualiza los costos de las jornadas si la tarifa cambió
+  if (nuevaTarifa !== tarifaKm) {
+    tarifaKm = nuevaTarifa;
+    actualizarCostosJornadas();
+  }
+}
 
 $("btnNuevaJornada").onclick = () => {
-  datos.jornadas.unshift(nuevaJornada());
+  datos.jornadas.push(nuevaJornada());
   guardar();
   renderJornadas();
-  $("tbodyJornadas").querySelector("input")?.focus();
+  const ultima = $("tbodyJornadas").querySelector("tr:last-child");
+  ultima?.querySelector("input")?.focus();
+  ultima?.scrollIntoView({ behavior: "smooth", block: "center" });
 };
 
 // =====================================
@@ -1109,7 +1240,7 @@ function renderCombustible() {
   tbody.innerHTML = "";
   filasCarga.clear();
 
-  datos.cargasCombustible.forEach(c => {
+  datos.cargasCombustible.filter(esDelMesActual).forEach(c => {
     const tr = document.createElement("tr");
 
     const fecha = campo({
@@ -1117,17 +1248,18 @@ function renderCombustible() {
       alCambiar: v => (c.fecha = v), refrescar: actualizarCargas
     });
     const odo = campo({
-      tipo: "number", valor: c.odometro, placeholder: "Odóm.",
+      valor: c.odometro, placeholder: "Odóm.", entero: true,
       alCambiar: v => (c.odometro = v), valida: positivo,
       refrescar: actualizarCargas
     });
     filasCarga.set(c.id, odo);
     const monto = campo({
       tipo: "number", valor: c.monto, placeholder: "₡",
-      alCambiar: v => (c.monto = v), valida: positivo
+      alCambiar: v => (c.monto = v), valida: positivo,
+      refrescar: actualizarTotalesCargas
     });
 
-    const btnEliminar = boton("🗑", "Eliminar carga", false, () =>
+    const btnEliminar = boton("×", "Eliminar carga", false, () =>
       confirmar(
         "Eliminar carga",
         "¿Seguro que deseas eliminar este registro de combustible?",
@@ -1138,8 +1270,7 @@ function renderCombustible() {
           renderCombustible();
           aviso("Carga eliminada.");
         }
-      ), "peligro");
-    btnEliminar.style.width = "100%";
+      ), "x-pequena");
 
     [fecha, odo, monto, btnEliminar].forEach(el => {
       const td = document.createElement("td");
