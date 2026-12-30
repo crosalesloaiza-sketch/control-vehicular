@@ -1,199 +1,289 @@
 <!DOCTYPE html>
 <html lang="es">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111111">
-<title>Control de Jornadas</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<style>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#c4cabb">
+    <title>Control de Jornadas</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
 *{box-sizing:border-box}
 [hidden]{display:none !important}
-body{margin:0;padding:14px;background:#111;color:#fff;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:14px}
-h1{font-size:21px;margin:4px 0}
-h2{font-size:16px;margin:0}
-button{border:0;border-radius:9px;padding:10px 12px;font-size:13px;font-weight:600;cursor:pointer;background:#38383a;color:#fff}
-button:disabled{opacity:.4;cursor:not-allowed}
-.primario{background:#0a84ff}
-.secundario{background:#243c55;color:#69b5ff}
-.plano{background:#303034;color:#69b5ff}
-.peligro{background:#542b2b;color:#ff8585}
-.x-pequena{width:24px;height:24px;padding:0;border-radius:50%;font-size:14px;line-height:1;background:transparent;color:#ff8585;display:inline-flex;align-items:center;justify-content:center}
+html{background:#c4cabb}
+body{margin:0;padding:14px;background:#c4cabb;color:#000000;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;font-size:14px}
+h1{font-size:21px;margin:4px 0;color:#000000;font-weight:700}
+h2{font-size:16px;margin:0;color:#000000;font-weight:700}
+
+button{border:1px solid #000000;border-radius:9px;padding:10px 12px;font-size:13px;font-weight:700;cursor:pointer;background:#e6e9e0;color:#000000;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+button:active{transform:scale(.97)}
+button:disabled{background:#aeb5a2;color:#3a3f33;border-color:#6b7062;box-shadow:none;cursor:not-allowed}
+
+.primario{background:#a9c0b5;color:#000000;border-color:#000000}
+.secundario{background:#c3cbd6;color:#000000;border-color:#000000}
+.plano{background:#e6e9e0;color:#000000;border-color:#000000}
+.peligro{background:#d9b9b0;color:#000000;border-color:#000000}
+.x-pequena{width:auto;min-width:0;height:auto;padding:4px 6px;margin:0 0 0 6px;font-size:18px;line-height:1;background:transparent;color:#c4241a;border:none;border-radius:0;box-shadow:none;display:inline-block}
 .icono{width:34px;height:34px;padding:0;border-radius:50%;font-size:17px;display:inline-flex;align-items:center;justify-content:center}
+
 header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 header .acciones{display:flex;gap:6px;flex-wrap:wrap}
 header .acciones button{padding:8px 10px;font-size:11px}
+
 .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:14px}
-.tabs button{padding:12px 3px;font-size:11px;white-space:nowrap;background:#38383a}
-.tabs button.activa{background:#0a84ff}
-.panel{background:#1c1c1e;border-radius:14px;padding:12px;margin-bottom:14px}
+.tabs button{padding:12px 3px;font-size:11px;white-space:nowrap;background:#e6e9e0;color:#000000;border:1px solid #000000;border-radius:9px}
+.tabs button.activa{background:#c3cbd6;color:#000000;border-color:#000000}
+
+.panel{background:#e6e9e0;border:1px solid #000000;border-radius:14px;padding:12px;margin-bottom:14px;box-shadow:0 3px 10px rgba(0,0,0,.12)}
 .panel-cabecera{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.nota{color:#999;font-size:12px;margin:0 0 12px}
+.nota{color:#000000;font-size:12px;margin:0 0 12px}
+
 .tabla{width:100%;overflow-x:auto}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
-th{background:#303034;color:#bbb;font-size:11px;padding:9px 3px}
-td{border-bottom:1px solid #38383a;padding:5px 3px;text-align:center;vertical-align:middle}
-.campo{width:100%;min-width:0;padding:9px 2px;border:1px solid #48484a;border-radius:7px;background:#29292c;color:#fff;font-size:13px;text-align:center}
-.campo:focus{outline:none;border-color:#0a84ff}
-.campo.invalido{border-color:#ff453a;background:#482323}
-.campo.retroceso{border-color:#ff453a;background:#482323}
-.campo.advertencia{border-color:#ff9f0a;background:#4a3a1c}
-.campo-texto{text-align:left;padding-left:8px;font-size:13px}
+th{background:#a9c0b5;color:#000000;font-size:10px;font-weight:700;padding:7px 2px}
+td{border-bottom:1px solid #9aa597;padding:3px 2px;text-align:center;vertical-align:middle}
+
+.campo{width:100%;min-width:0;padding:6px 2px;border:1px solid #000000;border-radius:6px;background:#ffffff;color:#000000;font-size:12px;font-weight:600;text-align:center}
+.campo:focus{outline:none;border-color:#000000;box-shadow:0 0 0 3px rgba(0,0,0,.25)}
+.campo.invalido,.campo.retroceso{border:2px solid #000000;background:#d9b9b0;color:#000000}
+.campo.advertencia{border:2px dashed #000000;background:#dcc08a;color:#000000}
+.campo-texto{text-align:left;padding-left:6px;font-size:12px}
+.btn-destinos{width:100%;padding:5px 2px !important;font-size:12px;line-height:1.15;min-height:30px;border-radius:7px}
+
 input[type=date]{
-  color-scheme:dark;
+  color-scheme:light;
   -webkit-appearance:none;
   appearance:none;
   display:block;
   width:100%;
   min-width:0;
   max-width:100%;
-  height:38px;
+  height:32px;
   padding:0 2px;
   font-size:11px;
-  line-height:36px;
+  font-weight:600;
+  line-height:30px;
   text-align:center
 }
-input[type=date]::-webkit-date-and-time-value{
-  min-width:0;
-  text-align:center
-}
-input[type=date]::-webkit-datetime-edit{
-  padding:0
-}
+input[type=date]::-webkit-date-and-time-value{min-width:0;text-align:center}
+input[type=date]::-webkit-datetime-edit{padding:0}
+
 .fila-acciones{display:flex;gap:8px;margin-top:12px}
 .fila-acciones>*{flex:1}
-.resumen{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;background:#29292c;border-radius:9px;padding:12px;margin-top:12px;font-size:12px}
-.costo{font-size:12px;font-weight:600;color:#30d158;white-space:nowrap}
-.resumen strong{color:#30d158}
-.modal-fondo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:1000;align-items:center;justify-content:center;padding:12px}
+
+.resumen{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;background:#a9c0b5;color:#000000;border:1px solid #000000;border-radius:9px;padding:12px;margin-top:12px;font-size:12px}
+.resumen strong{color:#000000;font-size:13px}
+.costo{font-size:12px;font-weight:700;color:#000000;white-space:nowrap}
+
+.modal-fondo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center;padding:12px}
 .modal-fondo.abierto{display:flex}
-.modal{width:100%;max-width:460px;max-height:90dvh;overflow-y:auto;background:#222224;border:1px solid #444;border-radius:16px;padding:16px}
+.modal{width:100%;max-width:460px;max-height:90dvh;overflow-y:auto;background:#e6e9e0;color:#000000;border:2px solid #000000;border-radius:16px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
 .modal-cabecera{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .modal-pie{display:flex;gap:8px;margin-top:16px}
 .modal-pie button{flex:1}
-.modal p{color:#ccc;line-height:1.5;margin:0 0 8px}
-.etiqueta{display:block;color:#aaa;font-size:12px;margin:12px 0 6px}
-.entrada,.selector{width:100%;padding:11px;background:#303034;border:1px solid #505055;border-radius:9px;color:#fff;font-size:14px;margin-bottom:8px}
+.modal p{color:#000000;line-height:1.5;margin:0 0 8px}
+
+.etiqueta{display:block;color:#000000;font-size:12px;font-weight:700;margin:12px 0 6px}
+.entrada,.selector{width:100%;padding:11px;background:#ffffff;border:1px solid #000000;border-radius:9px;color:#000000;font-size:14px;margin-bottom:8px}
+
 .lista{display:flex;flex-direction:column;gap:6px;margin-top:10px}
-.item{display:flex;align-items:center;gap:6px;background:#303034;border-radius:9px;padding:8px}
-.item .nombre{flex:1;min-width:0;overflow-wrap:anywhere}
-.item button{padding:6px 9px}
-.ubicacion{white-space:pre-line;background:#303034;color:#aaa;padding:10px;border-radius:8px;font-size:12px;line-height:1.5}
-#mapa{height:300px;border-radius:10px;margin-top:10px}
-.resultado{display:block;width:100%;text-align:left;background:#38383a;padding:9px;font-size:12px;font-weight:400;margin-top:6px}
-.opcion{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:14px;margin-top:8px;background:#303034;border:1px solid #48484a;font-size:14px}
-.opcion small{display:block;color:#aaa;font-size:11px;font-weight:400}
-.vacio{text-align:center;color:#888;padding:18px;font-size:13px}
-.aviso{position:fixed;left:12px;right:12px;bottom:16px;padding:12px;border-radius:9px;background:#193c27;color:#70e69a;font-size:13px;display:none;z-index:2000}
-.aviso.error{background:#492525;color:#ffaaaa}
+.item{display:flex;align-items:center;gap:6px;background:#c3cbd6;color:#000000;border:1px solid #000000;border-radius:9px;padding:8px}
+.item strong{min-width:18px;color:#000000}
+.item .nombre{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.item button{padding:6px 10px;font-size:13px;min-width:32px}
+
+.ubicacion{white-space:pre-line;background:#c3cbd6;color:#000000;padding:10px;border-radius:8px;border:1px solid #000000;font-size:12px;line-height:1.5}
+#mapa{height:300px;border-radius:10px;margin-top:10px;border:1px solid #000000}
+.resultado{display:block;width:100%;text-align:left;background:#ffffff;color:#000000;border:1px solid #000000;padding:9px;font-size:12px;font-weight:600;margin-top:6px}
+.opcion{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:14px;margin-top:8px;background:#ffffff;color:#000000;border:1px solid #000000;font-size:14px;font-weight:600}
+.opcion small{display:block;color:#000000;font-size:11px;font-weight:400}
+.vacio{text-align:center;color:#000000;padding:18px;font-size:13px;font-weight:600}
+
+.aviso{position:fixed;left:12px;right:12px;bottom:16px;padding:12px;border-radius:9px;background:#a9c0b5;color:#000000;font-size:13px;font-weight:700;display:none;z-index:2000;border:1px solid #000000;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.aviso.error{background:#d9b9b0;color:#000000;border:2px solid #000000}
 </style>
-</head>
-<body>
-
-<header>
-  <h1>Control de Jornadas</h1>
-  <div class="acciones">
-    <button class="plano" id="btnExportar">↓ Exportar</button>
-    <button class="secundario" id="btnImportar">↑ Importar</button>
-  </div>
-  <input type="file" id="archivoRespaldo" accept=".json,application/json" hidden>
-</header>
-
-<nav class="tabs">
-  <button data-vista="jornadas" class="activa">📋 Jornadas</button>
-  <button data-vista="catalogo">📍 Catálogo</button>
-  <button data-vista="combustible">⛽ Combustible</button>
-</nav>
-
-<!-- JORNADAS -->
-<section id="vista-jornadas" class="panel">
-  <div class="panel-cabecera"><h2>Registro de jornadas</h2></div>
-  <p class="nota">Toca + para administrar los destinos de cada jornada.</p>
-  <div class="tabla">
-    <table>
-      <colgroup><col style="width:20%"><col style="width:24%"><col style="width:10%"><col style="width:24%"><col style="width:14%"><col style="width:8%"></colgroup>
-      <thead><tr><th>Fecha</th><th>Odo. inicial</th><th>Dest.</th><th>Odo. final</th><th>Costo</th><th></th></tr></thead>
-      <tbody id="tbodyJornadas"></tbody>
-    </table>
-  </div>
-  <div class="fila-acciones"><button class="primario" id="btnNuevaJornada">+ Nueva jornada</button></div>
-  <div class="resumen">
-    <span>Jornadas: <strong id="resJornadas">0</strong></span>
-    <span>Distancia válida: <strong id="resDistancia">0 km</strong></span>
-    <span>Costo total: <strong id="resCosto">₡0</strong></span>
-    <span>Avisos: <strong id="resAvisos">0</strong></span>
-  </div>
+  </head>
+  <body>
+    <header>
+      <h1>Control de Jornadas</h1>
+      <div class="acciones">
+        <button class="plano" id="btnExportar">↓ Exportar</button>
+        <button class="secundario" id="btnImportar">↑ Importar</button>
+      </div>
+      <input type="file" id="archivoRespaldo" accept=".json,application/json" hidden>
+    </header>
+    <nav class="tabs">
+      <button data-vista="jornadas" class="activa">📋 Jornadas</button>
+      <button data-vista="catalogo">📍 Catálogo</button>
+      <button data-vista="combustible">⛽ Combustible</button>
+    </nav>
+    <!-- JORNADAS -->
+    <section id="vista-jornadas" class="panel">
+      <div class="panel-cabecera">
+        <h2>Registro de jornadas</h2>
+      </div>
+      <p class="nota">Toca + para administrar los destinos de cada jornada.</p>
+      <div class="tabla">
+        <table>
+          <colgroup>
+            <col style="width:18%">
+            <col style="width:23%">
+            <col style="width:11%">
+            <col style="width:23%">
+            <col style="width:17%">
+            <col style="width:8%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Odo. inicial</th>
+              <th>Dest.</th>
+              <th>Odo. final</th>
+              <th>Costo</th>
+              <th>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="tbodyJornadas">
+          </tbody>
+        </table>
+      </div>
+      <div class="fila-acciones">
+        <button class="primario" id="btnNuevaJornada">+ Nueva jornada</button>
+      </div>
+      <div class="resumen">
+        <span>Jornadas: <strong id="resJornadas">0</strong>
+      </span>
+      <span>Distancia válida: <strong id="resDistancia">0 km</strong>
+    </span>
+    <span>Costo total: <strong id="resCosto">₡0</strong>
+  </span>
+  <span>Avisos: <strong id="resAvisos">0</strong>
+</span>
+</div>
 </section>
-
 <!-- CATÁLOGO -->
 <section id="vista-catalogo" class="panel" hidden>
-  <div class="panel-cabecera"><h2>Catálogo de destinos</h2></div>
+  <div class="panel-cabecera">
+    <h2>Catálogo de destinos</h2>
+  </div>
   <p class="nota">Edita el nombre directamente. Pulsa 📍 para elegir la ubicación o iniciar la navegación.</p>
   <div class="tabla">
     <table>
-      <colgroup><col style="width:55%"><col style="width:20%"><col style="width:25%"></colgroup>
-      <thead><tr><th>Nombre</th><th>Mapa</th><th>Acción</th></tr></thead>
-      <tbody id="tbodyCatalogo"></tbody>
+      <colgroup>
+        <col style="width:55%">
+        <col style="width:20%">
+        <col style="width:25%">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Mapa</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody id="tbodyCatalogo">
+      </tbody>
     </table>
   </div>
 </section>
-
 <!-- COMBUSTIBLE -->
 <section id="vista-combustible" class="panel" hidden>
-  <div class="panel-cabecera"><h2>Cargas de combustible</h2></div>
+  <div class="panel-cabecera">
+    <h2>Cargas de combustible</h2>
+  </div>
   <p class="nota">Los cambios se guardan automáticamente.</p>
   <div class="tabla">
     <table>
-      <colgroup><col style="width:32%"><col style="width:26%"><col style="width:30%"><col style="width:12%"></colgroup>
-      <thead><tr><th>Fecha</th><th>Odóm.</th><th>Monto ₡</th><th></th></tr></thead>
-      <tbody id="tbodyCombustible"></tbody>
+      <colgroup>
+        <col style="width:32%">
+        <col style="width:26%">
+        <col style="width:30%">
+        <col style="width:12%">
+      </colgroup>
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Odóm.</th>
+          <th>Monto ₡</th>
+          <th>
+          </th>
+        </tr>
+      </thead>
+      <tbody id="tbodyCombustible">
+      </tbody>
     </table>
   </div>
-  <div class="fila-acciones"><button class="primario" id="btnNuevaCarga">+ Nueva carga</button></div>
-  <div class="resumen">
-    <span>Cargas: <strong id="resCargas">0</strong></span>
-    <span>Distancia recorrida: <strong id="resDistanciaCargas">0 km</strong></span>
-    <span>Costo: <strong id="resCostoCargas">₡0</strong></span>
-    <span>Costo x km: <strong id="resCostoKm">—</strong></span>
+  <div class="fila-acciones">
+    <button class="primario" id="btnNuevaCarga">+ Nueva carga</button>
   </div>
+  <div class="resumen">
+    <span>Cargas: <strong id="resCargas">0</strong>
+  </span>
+  <span>Distancia recorrida: <strong id="resDistanciaCargas">0 km</strong>
+</span>
+<span>Costo: <strong id="resCostoCargas">₡0</strong>
+</span>
+<span>Costo x km: <strong id="resCostoKm">—</strong>
+</span>
+</div>
 </section>
-
 <!-- MODAL: DESTINOS DE JORNADA -->
 <div class="modal-fondo" id="modalDestinos">
   <div class="modal">
-    <div class="modal-cabecera"><h2>Destinos de la jornada</h2><button class="plano icono" data-cerrar="modalDestinos">×</button></div>
+    <div class="modal-cabecera">
+      <h2>Destinos de la jornada</h2>
+      <button class="plano icono" data-cerrar="modalDestinos">×</button>
+    </div>
     <label class="etiqueta">Seleccionar del catálogo</label>
-    <select id="selectorDestino" class="selector"></select>
+    <select id="selectorDestino" class="selector">
+    </select>
     <button class="primario" style="width:100%" id="btnAgregarDestino">+ Agregar destino</button>
-    <div style="display:flex;justify-content:space-between;margin-top:18px"><strong>Destinos agregados</strong><span id="contadorDestinos" style="color:#aaa;font-size:12px"></span></div>
-    <div id="listaDestinos" class="lista"></div>
+    <div style="display:flex;justify-content:space-between;margin-top:18px">
+      <strong>Destinos agregados</strong>
+      <span id="contadorDestinos" style="color:#000000;font-size:12px;font-weight:600">
+      </span>
+    </div>
+    <div id="listaDestinos" class="lista">
+    </div>
     <div class="modal-pie">
       <button class="plano" data-cerrar="modalDestinos">Cancelar</button>
       <button class="primario" id="btnAceptarDestinos">Aceptar</button>
     </div>
   </div>
 </div>
-
 <!-- MODAL: NAVEGACIÓN -->
 <div class="modal-fondo" id="modalNavegacion">
   <div class="modal">
-    <div class="modal-cabecera"><h2>Cómo llegar</h2><button class="plano icono" data-cerrar="modalNavegacion">×</button></div>
+    <div class="modal-cabecera">
+      <h2>Cómo llegar</h2>
+      <button class="plano icono" data-cerrar="modalNavegacion">×</button>
+    </div>
     <p>Selecciona la aplicación para navegar hasta:</p>
-    <strong id="navNombre" style="display:block;margin:8px 0 6px;color:#69b5ff"></strong>
-    <button class="opcion" data-app="google">🗺️ <span>Google Maps<small>Abrir ruta en Google Maps</small></span></button>
-    <button class="opcion" data-app="waze">🚙 <span>Waze<small>Abrir ruta en Waze</small></span></button>
-    <div class="modal-pie"><button class="plano" data-cerrar="modalNavegacion">Cancelar</button></div>
-  </div>
+    <strong id="navNombre" style="display:block;margin:8px 0 6px;color:#000000">
+    </strong>
+    <button class="opcion" data-app="google">🗺️ <span>Google Maps<small>Abrir ruta en Google Maps</small>
+  </span>
+</button>
+<button class="opcion" data-app="waze">🚙 <span>Waze<small>Abrir ruta en Waze</small>
+</span>
+</button>
+<div class="modal-pie">
+  <button class="plano" data-cerrar="modalNavegacion">Cancelar</button>
 </div>
-
+</div>
+</div>
 <!-- MODAL: EDITAR DESTINO -->
 <div class="modal-fondo" id="modalEditar">
   <div class="modal">
-    <div class="modal-cabecera"><h2>Editar destino</h2><button class="plano icono" data-cerrar="modalEditar">×</button></div>
+    <div class="modal-cabecera">
+      <h2>Editar destino</h2>
+      <button class="plano icono" data-cerrar="modalEditar">×</button>
+    </div>
     <label class="etiqueta">Nombre</label>
     <input id="entradaNombre" class="entrada" type="text" placeholder="Ej. Sucursal Heredia">
     <label class="etiqueta">Ubicación</label>
-    <div id="ubicacionTexto" class="ubicacion"></div>
+    <div id="ubicacionTexto" class="ubicacion">
+    </div>
     <button class="secundario" style="width:100%;margin-top:8px" id="btnElegirUbicacion">📍 Buscar o seleccionar en el mapa</button>
     <div class="modal-pie">
       <button class="plano" data-cerrar="modalEditar">Cancelar</button>
@@ -201,40 +291,47 @@ input[type=date]::-webkit-datetime-edit{
     </div>
   </div>
 </div>
-
 <!-- MODAL: MAPA -->
 <div class="modal-fondo" id="modalMapa">
   <div class="modal">
-    <div class="modal-cabecera"><h2>Seleccionar ubicación</h2><button class="plano icono" data-cerrar="modalMapa">×</button></div>
+    <div class="modal-cabecera">
+      <h2>Seleccionar ubicación</h2>
+      <button class="plano icono" data-cerrar="modalMapa">×</button>
+    </div>
     <div style="display:flex;gap:6px">
       <input id="buscarMapa" class="entrada" style="margin:0" placeholder="Ej. Ferretería, Heredia...">
       <button class="primario" id="btnBuscar">Buscar</button>
     </div>
-    <p id="estadoMapa" style="color:#aaa;font-size:12px;margin:8px 0 0"></p>
-    <div id="resultadosMapa"></div>
-    <div id="mapa"></div>
-    <p id="ubicacionMapa" class="ubicacion" style="margin-top:10px"></p>
+    <p id="estadoMapa" style="color:#000000;font-size:12px;font-weight:600;margin:8px 0 0">
+    </p>
+    <div id="resultadosMapa">
+    </div>
+    <div id="mapa">
+    </div>
+    <p id="ubicacionMapa" class="ubicacion" style="margin-top:10px">
+    </p>
     <div class="modal-pie">
       <button class="plano" data-cerrar="modalMapa">Cancelar</button>
       <button class="primario" id="btnUsarUbicacion">Usar ubicación</button>
     </div>
   </div>
 </div>
-
 <!-- MODAL: CONFIRMACIÓN GENÉRICA -->
 <div class="modal-fondo" id="modalConfirmar">
   <div class="modal">
-    <h2 id="confirmarTitulo" style="margin-bottom:10px"></h2>
-    <p id="confirmarTexto"></p>
+    <h2 id="confirmarTitulo" style="margin-bottom:10px">
+    </h2>
+    <p id="confirmarTexto">
+    </p>
     <div class="modal-pie">
       <button class="plano" id="btnConfirmarNo">Cancelar</button>
-      <button class="peligro" id="btnConfirmarSi"></button>
+      <button class="peligro" id="btnConfirmarSi">
+      </button>
     </div>
   </div>
 </div>
-
-<div id="aviso" class="aviso"></div>
-
+<div id="aviso" class="aviso">
+</div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 // =====================================
@@ -613,9 +710,8 @@ function renderJornadas() {
     });
 
     const btnDestinos = document.createElement("button");
-    btnDestinos.className = "secundario";
+    btnDestinos.className = "secundario btn-destinos";
     btnDestinos.style.width = "100%";
-    btnDestinos.style.padding = "10px 2px";
     const n = j.destinos.length;
     btnDestinos.textContent = n ? `+ ${n}` : "+";
     btnDestinos.title = `${n} destino${n === 1 ? "" : "s"}`;
