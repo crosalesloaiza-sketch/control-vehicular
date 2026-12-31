@@ -1064,15 +1064,28 @@ function renderCatalogo() {
     tbody.appendChild(tr);
   });
 
-  // Fila para agregar un destino nuevo
+  // Fila para agregar un destino nuevo (con su ubicación opcional)
   const tr = document.createElement("tr");
+
   const tdNuevo = document.createElement("td");
   const nuevo = document.createElement("input");
   nuevo.className = "campo campo-texto";
   nuevo.placeholder = "Nuevo destino";
+  nuevo.value = temp.nombreNuevo ?? "";
+  nuevo.addEventListener("input", () => (temp.nombreNuevo = nuevo.value));
   tdNuevo.appendChild(nuevo);
 
-  const tdVacio = document.createElement("td");
+  const tdUbicacion = document.createElement("td");
+  const btnUbicNuevo = boton(
+    temp.ubicacionNueva ? "✅" : "📍",
+    "Ubicación del nuevo destino",
+    false,
+    () => abrirMapa("nuevo"),
+    "secundario icono"
+  );
+  btnUbicNuevo.title = temp.ubicacionNueva ? "Ubicación seleccionada" : "Elegir ubicación";
+  temp.btnUbicNuevo = btnUbicNuevo;
+  tdUbicacion.appendChild(btnUbicNuevo);
 
   const agregar = () => {
     const nombreTexto = nuevo.value.trim();
@@ -1085,10 +1098,20 @@ function renderCatalogo() {
       aviso("Ya existe un destino con ese nombre.", true);
       return;
     }
-    datos.catalogo.push(nuevoDestino(nombreTexto));
+    const u = temp.ubicacionNueva;
+    datos.catalogo.push(nuevoDestino(
+      nombreTexto,
+      u ? u.lat : null,
+      u ? u.lng : null,
+      u?.direccion || ""
+    ));
+    temp.ubicacionNueva = null;
+    temp.nombreNuevo = "";
     guardar();
     renderCatalogo();
-    aviso("Destino agregado. Pulsa 📍 para elegir su ubicación.");
+    aviso(u
+      ? "Destino agregado con su ubicación."
+      : "Destino agregado. Pulsa 📍 para elegir su ubicación.");
   };
 
   nuevo.addEventListener("keydown", e => { if (e.key === "Enter") agregar(); });
@@ -1096,7 +1119,7 @@ function renderCatalogo() {
   const tdAgregar = document.createElement("td");
   tdAgregar.appendChild(boton("+", "Agregar destino", false, agregar, "primario icono"));
 
-  tr.append(tdNuevo, tdVacio, tdAgregar);
+  tr.append(tdNuevo, tdUbicacion, tdAgregar);
   tbody.appendChild(tr);
 }
 
@@ -1149,12 +1172,16 @@ $("btnGuardarDestino").onclick = () => {
   aviso("Destino actualizado.");
 };
 
-$("btnElegirUbicacion").onclick = () => abrirMapa();
+$("btnElegirUbicacion").onclick = () => abrirMapa("editar");
 
+// origen: "editar" (destino existente) o "nuevo" (fila de agregar destino)
 // El mapa trabaja sobre una copia: Cancelar no altera la ubicación guardada
-function abrirMapa() {
-  temp.mapaPunto = temp.ubicacion ? { ...temp.ubicacion } : null;
+function abrirMapa(origen = "editar") {
+  temp.origenMapa = origen;
+  const inicial = origen === "nuevo" ? temp.ubicacionNueva : temp.ubicacion;
+  temp.mapaPunto = inicial ? { ...inicial } : null;
   $("resultadosMapa").innerHTML = "";
+  $("buscarMapa").value = "";
   $("estadoMapa").textContent = "Busca un lugar o toca el mapa para colocar el marcador.";
   abrirModal("modalMapa");
 
@@ -1276,8 +1303,16 @@ $("btnUsarUbicacion").onclick = () => {
     aviso("Primero debes seleccionar un punto en el mapa.", true);
     return;
   }
-  temp.ubicacion = { ...temp.mapaPunto };
-  actualizarUbicacionTexto();
+  if (temp.origenMapa === "nuevo") {
+    temp.ubicacionNueva = { ...temp.mapaPunto };
+    if (temp.btnUbicNuevo) {
+      temp.btnUbicNuevo.textContent = "✅";
+      temp.btnUbicNuevo.title = "Ubicación seleccionada";
+    }
+  } else {
+    temp.ubicacion = { ...temp.mapaPunto };
+    actualizarUbicacionTexto();
+  }
   cerrarModal("modalMapa");
 };
 
@@ -1363,11 +1398,15 @@ function renderCombustible() {
   actualizarCargas();
 }
 
+// Nueva carga: se agrega al final de la tabla
 $("btnNuevaCarga").onclick = () => {
-  datos.cargasCombustible.unshift(nuevaCarga());
+  datos.cargasCombustible.push(nuevaCarga());
   guardar();
   renderCombustible();
-  $("tbodyCombustible").querySelector("input")?.focus();
+  const filas = $("tbodyCombustible").querySelectorAll("tr");
+  const ultimaFila = filas[filas.length - 1];
+  ultimaFila?.querySelector("input")?.focus();
+  ultimaFila?.scrollIntoView({ behavior: "smooth", block: "center" });
 };
 
 // =====================================
