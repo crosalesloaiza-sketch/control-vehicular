@@ -139,8 +139,7 @@ input[type=date]::-webkit-datetime-edit{padding:0}
               <th>Dest.</th>
               <th>Odo. final</th>
               <th>Costo</th>
-              <th>
-              </th>
+              <th></th>
             </tr>
           </thead>
           <tbody id="tbodyJornadas">
@@ -151,187 +150,162 @@ input[type=date]::-webkit-datetime-edit{padding:0}
         <button class="primario" id="btnNuevaJornada">+ Nueva jornada</button>
       </div>
       <div class="resumen">
-        <span>Jornadas: <strong id="resJornadas">0</strong>
-      </span>
-      <span>Distancia válida: <strong id="resDistancia">0 km</strong>
-    </span>
-    <span>Costo total: <strong id="resCosto">₡0</strong>
-  </span>
-  <span>Avisos: <strong id="resAvisos">0</strong>
-</span>
-</div>
-</section>
-<!-- CATÁLOGO -->
-<section id="vista-catalogo" class="panel" hidden>
-  <div class="panel-cabecera">
-    <h2>Catálogo de destinos</h2>
-  </div>
-  <p class="nota">Edita el nombre directamente. Pulsa 📍 para elegir la ubicación o iniciar la navegación.</p>
-  <div class="tabla">
-    <table>
-      <colgroup>
-        <col style="width:55%">
-        <col style="width:20%">
-        <col style="width:25%">
-      </colgroup>
-      <thead>
-        <tr>
-          <th>Nombre</th>
-          <th>Mapa</th>
-          <th>Acción</th>
-        </tr>
-      </thead>
-      <tbody id="tbodyCatalogo">
-      </tbody>
-    </table>
-  </div>
-</section>
-<!-- COMBUSTIBLE -->
-<section id="vista-combustible" class="panel" hidden>
-  <div class="panel-cabecera">
-    <h2>Cargas de combustible</h2>
-  </div>
-  <p class="nota">Los cambios se guardan automáticamente.</p>
-  <div class="tabla">
-    <table>
-      <colgroup>
-        <col style="width:32%">
-        <col style="width:26%">
-        <col style="width:30%">
-        <col style="width:12%">
-      </colgroup>
-      <thead>
-        <tr>
-          <th>Fecha</th>
-          <th>Odóm.</th>
-          <th>Monto ₡</th>
-          <th>
-          </th>
-        </tr>
-      </thead>
-      <tbody id="tbodyCombustible">
-      </tbody>
-    </table>
-  </div>
-  <div class="fila-acciones">
-    <button class="primario" id="btnNuevaCarga">+ Nueva carga</button>
-  </div>
-  <div class="resumen">
-    <span>Cargas: <strong id="resCargas">0</strong>
-  </span>
-  <span>Distancia recorrida: <strong id="resDistanciaCargas">0 km</strong>
-</span>
-<span>Costo: <strong id="resCostoCargas">₡0</strong>
-</span>
-<span>Costo x km: <strong id="resCostoKm">—</strong>
-</span>
-</div>
-</section>
-<!-- MODAL: DESTINOS DE JORNADA -->
-<div class="modal-fondo" id="modalDestinos">
-  <div class="modal">
-    <div class="modal-cabecera">
-      <h2>Destinos de la jornada</h2>
-      <button class="plano icono" data-cerrar="modalDestinos">×</button>
+        <span>Jornadas: <strong id="resJornadas">0</strong></span>
+        <span>Distancia válida: <strong id="resDistancia">0 km</strong></span>
+        <span>Costo total: <strong id="resCosto">₡0</strong></span>
+        <span>Avisos: <strong id="resAvisos">0</strong></span>
+      </div>
+    </section>
+    <!-- CATÁLOGO -->
+    <section id="vista-catalogo" class="panel" hidden>
+      <div class="panel-cabecera">
+        <h2>Catálogo de destinos</h2>
+      </div>
+      <p class="nota">Edita el nombre directamente. Pulsa 📍 para elegir la ubicación o iniciar la navegación.</p>
+      <div class="tabla">
+        <table>
+          <colgroup>
+            <col style="width:55%">
+            <col style="width:20%">
+            <col style="width:25%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Mapa</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tbodyCatalogo">
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <!-- COMBUSTIBLE -->
+    <section id="vista-combustible" class="panel" hidden>
+      <div class="panel-cabecera">
+        <h2>Cargas de combustible</h2>
+      </div>
+      <p class="nota">Los cambios se guardan automáticamente.</p>
+      <div class="tabla">
+        <table>
+          <colgroup>
+            <col style="width:32%">
+            <col style="width:26%">
+            <col style="width:30%">
+            <col style="width:12%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Odóm.</th>
+              <th>Monto ₡</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="tbodyCombustible">
+          </tbody>
+        </table>
+      </div>
+      <div class="fila-acciones">
+        <button class="primario" id="btnNuevaCarga">+ Nueva carga</button>
+      </div>
+      <div class="resumen">
+        <span>Cargas: <strong id="resCargas">0</strong></span>
+        <span>Distancia recorrida: <strong id="resDistanciaCargas">0 km</strong></span>
+        <span>Costo: <strong id="resCostoCargas">₡0</strong></span>
+        <span>Costo x km: <strong id="resCostoKm">—</strong></span>
+      </div>
+    </section>
+    <!-- MODAL: DESTINOS DE JORNADA -->
+    <div class="modal-fondo" id="modalDestinos">
+      <div class="modal">
+        <div class="modal-cabecera">
+          <h2>Destinos de la jornada</h2>
+          <button class="plano icono" data-cerrar="modalDestinos">×</button>
+        </div>
+        <label class="etiqueta">Seleccionar del catálogo</label>
+        <select id="selectorDestino" class="selector">
+        </select>
+        <div style="display:flex;justify-content:space-between;margin-top:18px">
+          <strong>Destinos agregados</strong>
+          <span id="contadorDestinos" style="color:#000000;font-size:12px;font-weight:600"></span>
+        </div>
+        <div id="listaDestinos" class="lista">
+        </div>
+        <div class="modal-pie">
+          <button class="plano" data-cerrar="modalDestinos">Cancelar</button>
+          <button class="primario" id="btnAceptarDestinos">Aceptar</button>
+        </div>
+      </div>
     </div>
-    <label class="etiqueta">Seleccionar del catálogo</label>
-    <select id="selectorDestino" class="selector">
-    </select>
-    <button class="primario" style="width:100%" id="btnAgregarDestino">+ Agregar destino</button>
-    <div style="display:flex;justify-content:space-between;margin-top:18px">
-      <strong>Destinos agregados</strong>
-      <span id="contadorDestinos" style="color:#000000;font-size:12px;font-weight:600">
-      </span>
+    <!-- MODAL: NAVEGACIÓN -->
+    <div class="modal-fondo" id="modalNavegacion">
+      <div class="modal">
+        <div class="modal-cabecera">
+          <h2>Cómo llegar</h2>
+          <button class="plano icono" data-cerrar="modalNavegacion">×</button>
+        </div>
+        <p>Selecciona la aplicación para navegar hasta:</p>
+        <strong id="navNombre" style="display:block;margin:8px 0 6px;color:#000000"></strong>
+        <button class="opcion" data-app="google">🗺️ <span>Google Maps<small>Abrir ruta en Google Maps</small></span></button>
+        <button class="opcion" data-app="waze">🚙 <span>Waze<small>Abrir ruta en Waze</small></span></button>
+        <div class="modal-pie">
+          <button class="plano" data-cerrar="modalNavegacion">Cancelar</button>
+        </div>
+      </div>
     </div>
-    <div id="listaDestinos" class="lista">
+    <!-- MODAL: EDITAR DESTINO -->
+    <div class="modal-fondo" id="modalEditar">
+      <div class="modal">
+        <div class="modal-cabecera">
+          <h2>Editar destino</h2>
+          <button class="plano icono" data-cerrar="modalEditar">×</button>
+        </div>
+        <label class="etiqueta">Nombre</label>
+        <input id="entradaNombre" class="entrada" type="text" placeholder="Ej. Sucursal Heredia">
+        <label class="etiqueta">Ubicación</label>
+        <div id="ubicacionTexto" class="ubicacion"></div>
+        <button class="secundario" style="width:100%;margin-top:8px" id="btnElegirUbicacion">📍 Buscar o seleccionar en el mapa</button>
+        <div class="modal-pie">
+          <button class="plano" data-cerrar="modalEditar">Cancelar</button>
+          <button class="primario" id="btnGuardarDestino">Guardar</button>
+        </div>
+      </div>
     </div>
-    <div class="modal-pie">
-      <button class="plano" data-cerrar="modalDestinos">Cancelar</button>
-      <button class="primario" id="btnAceptarDestinos">Aceptar</button>
+    <!-- MODAL: MAPA -->
+    <div class="modal-fondo" id="modalMapa">
+      <div class="modal">
+        <div class="modal-cabecera">
+          <h2>Seleccionar ubicación</h2>
+          <button class="plano icono" data-cerrar="modalMapa">×</button>
+        </div>
+        <div style="display:flex;gap:6px">
+          <input id="buscarMapa" class="entrada" style="margin:0" placeholder="Ej. Ferretería, Heredia...">
+          <button class="primario" id="btnBuscar">Buscar</button>
+        </div>
+        <p id="estadoMapa" style="color:#000000;font-size:12px;font-weight:600;margin:8px 0 0"></p>
+        <div id="resultadosMapa"></div>
+        <div id="mapa"></div>
+        <p id="ubicacionMapa" class="ubicacion" style="margin-top:10px"></p>
+        <div class="modal-pie">
+          <button class="plano" data-cerrar="modalMapa">Cancelar</button>
+          <button class="primario" id="btnUsarUbicacion">Usar ubicación</button>
+        </div>
+      </div>
     </div>
-  </div>
-</div>
-<!-- MODAL: NAVEGACIÓN -->
-<div class="modal-fondo" id="modalNavegacion">
-  <div class="modal">
-    <div class="modal-cabecera">
-      <h2>Cómo llegar</h2>
-      <button class="plano icono" data-cerrar="modalNavegacion">×</button>
+    <!-- MODAL: CONFIRMACIÓN GENÉRICA -->
+    <div class="modal-fondo" id="modalConfirmar">
+      <div class="modal">
+        <h2 id="confirmarTitulo" style="margin-bottom:10px"></h2>
+        <p id="confirmarTexto"></p>
+        <div class="modal-pie">
+          <button class="plano" id="btnConfirmarNo">Cancelar</button>
+          <button class="peligro" id="btnConfirmarSi"></button>
+        </div>
+      </div>
     </div>
-    <p>Selecciona la aplicación para navegar hasta:</p>
-    <strong id="navNombre" style="display:block;margin:8px 0 6px;color:#000000">
-    </strong>
-    <button class="opcion" data-app="google">🗺️ <span>Google Maps<small>Abrir ruta en Google Maps</small>
-  </span>
-</button>
-<button class="opcion" data-app="waze">🚙 <span>Waze<small>Abrir ruta en Waze</small>
-</span>
-</button>
-<div class="modal-pie">
-  <button class="plano" data-cerrar="modalNavegacion">Cancelar</button>
-</div>
-</div>
-</div>
-<!-- MODAL: EDITAR DESTINO -->
-<div class="modal-fondo" id="modalEditar">
-  <div class="modal">
-    <div class="modal-cabecera">
-      <h2>Editar destino</h2>
-      <button class="plano icono" data-cerrar="modalEditar">×</button>
-    </div>
-    <label class="etiqueta">Nombre</label>
-    <input id="entradaNombre" class="entrada" type="text" placeholder="Ej. Sucursal Heredia">
-    <label class="etiqueta">Ubicación</label>
-    <div id="ubicacionTexto" class="ubicacion">
-    </div>
-    <button class="secundario" style="width:100%;margin-top:8px" id="btnElegirUbicacion">📍 Buscar o seleccionar en el mapa</button>
-    <div class="modal-pie">
-      <button class="plano" data-cerrar="modalEditar">Cancelar</button>
-      <button class="primario" id="btnGuardarDestino">Guardar</button>
-    </div>
-  </div>
-</div>
-<!-- MODAL: MAPA -->
-<div class="modal-fondo" id="modalMapa">
-  <div class="modal">
-    <div class="modal-cabecera">
-      <h2>Seleccionar ubicación</h2>
-      <button class="plano icono" data-cerrar="modalMapa">×</button>
-    </div>
-    <div style="display:flex;gap:6px">
-      <input id="buscarMapa" class="entrada" style="margin:0" placeholder="Ej. Ferretería, Heredia...">
-      <button class="primario" id="btnBuscar">Buscar</button>
-    </div>
-    <p id="estadoMapa" style="color:#000000;font-size:12px;font-weight:600;margin:8px 0 0">
-    </p>
-    <div id="resultadosMapa">
-    </div>
-    <div id="mapa">
-    </div>
-    <p id="ubicacionMapa" class="ubicacion" style="margin-top:10px">
-    </p>
-    <div class="modal-pie">
-      <button class="plano" data-cerrar="modalMapa">Cancelar</button>
-      <button class="primario" id="btnUsarUbicacion">Usar ubicación</button>
-    </div>
-  </div>
-</div>
-<!-- MODAL: CONFIRMACIÓN GENÉRICA -->
-<div class="modal-fondo" id="modalConfirmar">
-  <div class="modal">
-    <h2 id="confirmarTitulo" style="margin-bottom:10px">
-    </h2>
-    <p id="confirmarTexto">
-    </p>
-    <div class="modal-pie">
-      <button class="plano" id="btnConfirmarNo">Cancelar</button>
-      <button class="peligro" id="btnConfirmarSi">
-      </button>
-    </div>
-  </div>
-</div>
-<div id="aviso" class="aviso">
-</div>
+    <div id="aviso" class="aviso"></div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 // =====================================
@@ -934,13 +908,22 @@ function actualizarTotalesCargas() {
   }
 }
 
+// Nueva jornada: el odómetro inicial toma el odómetro final de la jornada más reciente
 $("btnNuevaJornada").onclick = () => {
-  datos.jornadas.push(nuevaJornada());
+  const nueva = nuevaJornada();
+
+  const ultima = datos.jornadas
+    .filter(j => j.fecha && j.odoFinal !== "")
+    .sort((a, b) => a.fecha.localeCompare(b.fecha))
+    .at(-1);
+  if (ultima) nueva.odoInicial = ultima.odoFinal;
+
+  datos.jornadas.push(nueva);
   guardar();
   renderJornadas();
-  const ultima = $("tbodyJornadas").querySelector("tr:last-child");
-  ultima?.querySelector("input")?.focus();
-  ultima?.scrollIntoView({ behavior: "smooth", block: "center" });
+  const ultimaFila = $("tbodyJornadas").querySelector("tr:last-child");
+  ultimaFila?.querySelector("input")?.focus();
+  ultimaFila?.scrollIntoView({ behavior: "smooth", block: "center" });
 };
 
 // =====================================
@@ -1005,7 +988,8 @@ function actualizarSelectorYLista() {
   });
 }
 
-$("btnAgregarDestino").onclick = () => {
+// Al seleccionar un destino del catálogo, se agrega automáticamente a la jornada
+$("selectorDestino").onchange = () => {
   const id = $("selectorDestino").value;
   if (!id) return;
   temp.destinos.push(id);
